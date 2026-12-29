@@ -1,7 +1,15 @@
 "use strict";
+/* The language to start in: the user's own choice, then the system language, then where the computer is.
+   Location comes from the region and time zone settings, so nothing has to be looked up online. */
+function pickLang(choice, locale, zone) {
+  if (choice === "en" || choice === "vi") return choice;
+  const l = (locale || "").toLowerCase().replace("_", "-");
+  return /^vi\b/.test(l) || /-vn\b/.test(l) || ["Asia/Ho_Chi_Minh", "Asia/Saigon"].includes(zone) ? "vi" : "en";
+}
+
 const STRINGS = {
   en: {
-    other: "Tiếng Việt", find: "Find an app", system: "System and background services", kernel: "Kernel and short-lived processes", unlisted: "Too brief to list",
+    language: "Language", auto: "Automatic", find: "Find an app", system: "System and background services", kernel: "Kernel and short-lived processes", unlisted: "Too brief to list",
     busy: (a, b) => `${a} of ${b} cores busy`, of: t => `of ${t}`, swap: s => `${s} swapped to disk`, noswap: "No swap in use",
     pressure: { 2: "Memory is getting tight", 4: "Memory is critically low" },
     gpuTop: (n, p) => `Mostly ${n}, ${p}`, gpuIdle: "Resting", gpuNone: "Not readable on this machine", gpuTotal: "Per-app use not available here",
@@ -25,7 +33,7 @@ const STRINGS = {
     pcore: "Performance", ecore: "Efficiency", cores: "Cores",
   },
   vi: {
-    other: "English", find: "Tìm app", system: "Hệ thống và dịch vụ nền", kernel: "Kernel và tiến trình chớp nhoáng", unlisted: "Chạy quá ngắn để liệt kê",
+    language: "Ngôn ngữ", auto: "Tự động", find: "Tìm app", system: "Hệ thống và dịch vụ nền", kernel: "Kernel và tiến trình chớp nhoáng", unlisted: "Chạy quá ngắn để liệt kê",
     busy: (a, b) => `${a} trên ${b} core đang bận`, of: t => `trên ${t}`, swap: s => `${s} phải đẩy ra ổ đĩa`, noswap: "Chưa phải dùng swap",
     pressure: { 2: "RAM sắp chật", 4: "RAM gần cạn" },
     gpuTop: (n, p) => `Chủ yếu là ${n}, ${p}`, gpuIdle: "Đang nghỉ", gpuNone: "Máy này không cho đọc GPU", gpuTotal: "Không tách được theo từng app",

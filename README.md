@@ -55,10 +55,14 @@ npx @tauri-apps/cli@2 build
 
 Use `dev` instead of `build` to run it without packaging. `reef --dump` prints one reading as JSON.
 
+## Language
+
+Reef speaks English and Vietnamese. On Automatic it uses Vietnamese when the system language is Vietnamese, or when the region or time zone is set to Vietnam, and English otherwise. The menu in the bottom left corner overrides that, and Reef remembers the choice.
+
 ## Privacy
 
 Reef makes no network requests. Everything it reads stays on your computer.
 
 ---
 
-**Tiếng Việt:** Reef là app theo dõi CPU, RAM và GPU dưới dạng một bể cá. Giao diện có tiếng Việt, đổi ở góc dưới bên trái.
+**Tiếng Việt:** Reef là app theo dõi CPU, RAM và GPU dưới dạng một bể cá. App tự chọn tiếng Việt hoặc tiếng Anh theo ngôn ngữ và khu vực của máy. Muốn đổi thì dùng menu ở góc dưới bên trái.

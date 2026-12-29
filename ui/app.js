@@ -22,7 +22,7 @@ const byMetric = m => (a, b) => b[m] - a[m] || b.mem - a.mem;
 
 function setLang(l) {
   lang = l; T = STRINGS[l]; document.documentElement.lang = l;
-  $("#lang").textContent = T.other; $("#find").placeholder = T.find; $("#find").setAttribute("aria-label", T.find);
+  $("#lang").options[0].textContent = T.auto; $("#lang").setAttribute("aria-label", T.language); $("#lang").title = T.language; $("#find").placeholder = T.find; $("#find").setAttribute("aria-label", T.find);
   if (snap) render(true);
 }
 
@@ -94,6 +94,7 @@ function list(force) {
     if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] ?? null);
     const img = tank.icons.get(g.icon);
     if (img?.width && $(".dot", li)) $(".dot", li).replaceWith(face(g));
+    if ($(".dot", li)) $(".dot", li).textContent = nameOf(g)[0].toUpperCase();
     $(".n", li).textContent = $(".n", li).title = nameOf(g); $(".v", li).textContent = show(g, metric);
     const state = g.paused ? T.paused : g.yielding ? T.yielding : null;
     $(".d", li).textContent = [state, g.tabs ? T.tabs(g.tabs) : g.count ? T.procs(g.count) : T.unlisted].filter(Boolean).join(", ");
@@ -179,8 +180,9 @@ async function run() { await poll(); setTimeout(run, document.hidden ? 8000 : 20
 
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { metric = localStorage.metric = b.dataset.m; render(true); });
 $("#find").oninput = () => render(true);
-$("#lang").onclick = () => { localStorage.lang = lang === "en" ? "vi" : "en"; setLang(localStorage.lang); };
+const chooseLang = () => { $("#lang").value = localStorage.lang || "auto"; setLang(pickLang(localStorage.lang, os.locale, Intl.DateTimeFormat().resolvedOptions().timeZone)); };
+$("#lang").onchange = e => { if (e.target.value === "auto") delete localStorage.lang; else localStorage.lang = e.target.value; chooseLang(); };
 $("#list").onpointerenter = () => overList = true; $("#list").onpointerleave = () => overList = false;
 addEventListener("keydown", e => { if (e.key === "Escape" && picked && !$("#ask").open) { picked = null; render(false); } });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
-invoke("info").then(i => { os = i; setLang(localStorage.lang || (i.locale.toLowerCase().startsWith("vi") ? "vi" : "en")); run(); });
+invoke("info").then(i => { os = i; chooseLang(); run(); });
