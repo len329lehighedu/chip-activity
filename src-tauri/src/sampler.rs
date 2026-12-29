@@ -483,8 +483,15 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(700));
             s.sample().groups.into_iter().find(|g| g.id == id)
         };
-        look(&mut s);
-        let g = look(&mut s).expect("probe is listed");
+        // CPU needs two readings to compare, and on Windows sysinfo needs a third for a new process.
+        let mut g = None;
+        for _ in 0..6 {
+            g = look(&mut s);
+            if g.as_ref().is_some_and(|g| g.cpu > 0.05) {
+                break;
+            }
+        }
+        let g = g.expect("probe is listed");
         assert_eq!((g.count, g.controllable, g.paused, g.yielding), (1, true, false, false));
         assert!(g.cpu > 0.05, "cpu {}", g.cpu);
 
