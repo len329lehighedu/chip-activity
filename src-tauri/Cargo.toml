@@ -1,5 +1,5 @@
 [package]
-name = "reef"
+name = "coropolis"
 version = "0.1.0"
 description = "A living activity monitor: your computer as a small city"
 edition = "2021"

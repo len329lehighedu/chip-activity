@@ -373,6 +373,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "coropolis"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "core-foundation",
+ "file_icon_provider",
+ "io-kit-sys",
+ "libc",
+ "nvml-wrapper",
+ "objc2",
+ "objc2-app-kit",
+ "png",
+ "regex",
+ "serde",
+ "serde_json",
+ "sys-locale",
+ "sysinfo",
+ "tauri",
+ "tauri-build",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "cpufeatures"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2362,29 +2385,6 @@ checksum = "60dc65c0ff1a7ae1294b0c67b9f14baf70b644404010370171787bfac1038fc0"
 dependencies = [
  "libredox",
  "thiserror 2.0.27",
-]
-
-[[package]]
-name = "reef"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "core-foundation",
- "file_icon_provider",
- "io-kit-sys",
- "libc",
- "nvml-wrapper",
- "objc2",
- "objc2-app-kit",
- "png",
- "regex",
- "serde",
- "serde_json",
- "sys-locale",
- "sysinfo",
- "tauri",
- "tauri-build",
- "windows-sys 0.101.0",
 ]
 
 [[package]]

@@ -1,13 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Reef",
+  "productName": "Coropolis",
   "version": "0.1.0",
-  "identifier": "dev.reefmonitor.app",
+  "identifier": "dev.coropolis.monitor",
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "title": "Reef", "width": 1200, "height": 780, "minWidth": 560, "minHeight": 520, "theme": "Light", "backgroundColor": "#F3EAD8" }
+      { "title": "Coropolis", "width": 1200, "height": 780, "minWidth": 560, "minHeight": 520, "theme": "Light", "backgroundColor": "#F3EAD8" }
     ],
     "security": {
       "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"

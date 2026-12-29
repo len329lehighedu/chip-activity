@@ -2,9 +2,9 @@
 //!
 //! Reading needs no rights. Writing needs root, so a mode change starts this same program again as a small
 //! helper through the macOS password prompt. The helper accepts three words (auto, cool, max), and hands the
-//! fans back to macOS as soon as Reef quits or crashes. Nothing is installed.
+//! fans back to macOS as soon as Coropolis quits or crashes. Nothing is installed.
 //!
-//! Every mode Reef offers cools at least as hard as it safely can; there is deliberately no way to slow fans down.
+//! Every mode Coropolis offers cools at least as hard as it safely can; there is deliberately no way to slow fans down.
 
 use io_kit_sys::*;
 use serde::Serialize;
@@ -215,7 +215,7 @@ pub struct Control {
 
 fn request_file(app: u32) -> PathBuf {
     // On macOS this directory belongs to the user alone.
-    std::env::temp_dir().join(format!("reef-fan-{app}"))
+    std::env::temp_dir().join(format!("coropolis-fan-{app}"))
 }
 
 impl Control {
@@ -240,9 +240,9 @@ impl Control {
             do shell script c & \" >/dev/null 2>&1 & echo $!\" with prompt (item 4 of a) with administrator privileges\n\
             end run";
         let prompt = if sys_locale::get_locale().unwrap_or_default().starts_with("vi") {
-            "Reef cần quyền quản trị để chỉnh quạt. Quạt trở về tự động khi thoát Reef."
+            "Coropolis cần quyền quản trị để chỉnh quạt. Quạt trở về tự động khi thoát Coropolis."
         } else {
-            "Reef needs administrator rights to control the fans. They return to automatic when Reef quits."
+            "Coropolis needs administrator rights to control the fans. They return to automatic when Coropolis quits."
         };
         let out = Command::new("/usr/bin/osascript")
             .args(["-e", script])
@@ -278,7 +278,7 @@ extern "C" fn stop(_: i32) {
     STOP.store(true, Ordering::Relaxed);
 }
 
-/// Entry point for `reef --fan-helper <app pid> <request file>`.
+/// Entry point for `coropolis --fan-helper <app pid> <request file>`.
 pub fn helper(args: &[String]) -> i32 {
     let (Some(app), Some(file)) = (args.first().and_then(|a| a.parse::<i32>().ok()), args.get(1)) else { return 2 };
     if unsafe { libc::geteuid() } != 0 {

@@ -59,7 +59,7 @@ class City {
     this.cv.addEventListener("pointerleave", () => { this.mouse = null; this.setHover(null); });
     this.cv.addEventListener("click", e => { const o = this.pick(...at(e)); onPick(o?.id && o.id !== this.picked ? o.id : null); });
     new ResizeObserver(() => this.layout()).observe(root);
-    // Drawing is most of what Reef costs, so it slows down when you are working in another window.
+    // Drawing is most of what Coropolis costs, so it slows down when you are working in another window.
     const loop = now => { setTimeout(() => requestAnimationFrame(loop), this.calm ? 400 : document.hasFocus() ? 42 : 117); this.frame(now); };
     requestAnimationFrame(loop);
   }

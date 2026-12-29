@@ -1,8 +1,10 @@
-# Reef
+<img src="icon.svg" width="112" alt="">
+
+# Coropolis
 
 An activity monitor that shows your computer as a small city. It runs on macOS (Apple silicon and Intel), Windows and Linux.
 
-![Reef showing a training run, Chrome and other apps as city districts with their logos](docs/screenshot.jpg)
+![Coropolis showing a training run, Chrome and other apps as city districts with their logos](docs/screenshot.jpg)
 
 *The screenshot uses sample data.*
 
@@ -22,19 +24,19 @@ Click a district to see its numbers, lower its priority, pause it or quit it. **
 
 ## For long training runs
 
-Reef groups all the worker processes of a Python script into one entry. It shows how much of a core each worker gets. If the workers are short of CPU because every core is taken, it names the app competing hardest and offers to make it give way.
+Coropolis groups all the worker processes of a Python script into one entry. It shows how much of a core each worker gets. If the workers are short of CPU because every core is taken, it names the app competing hardest and offers to make it give way.
 
 A script counts as training when its path contains a word such as `train`, `rl`, `ppo`, `sac`, `dqn` or `gym`. The pattern is in [`sampler.rs`](src-tauri/src/sampler.rs).
 
 ## Fans
 
-On Macs with fans, Reef shows the hottest CPU sensor and the fan speed, and offers three modes:
+On Macs with fans, Coropolis shows the hottest CPU sensor and the fan speed, and offers three modes:
 
 - **Auto**: macOS decides.
 - **Cool**: 75% of top speed, rising to full speed when that is not enough.
 - **Max**: full speed.
 
-There is no way to slow the fans down. macOS asks for an administrator password the first time you change the mode after opening Reef. That starts a helper which only understands these three modes, installs nothing, and gives the fans back to macOS when Reef quits. The method relies on undocumented hardware keys, so a macOS update could break it.
+There is no way to slow the fans down. macOS asks for an administrator password the first time you change the mode after opening Coropolis. That starts a helper which only understands these three modes, installs nothing, and gives the fans back to macOS when Coropolis quits. The method relies on undocumented hardware keys, so a macOS update could break it.
 
 ## What each system supports
 
@@ -49,7 +51,7 @@ There is no way to slow the fans down. macOS asks for an administrator password 
 | App icons | Yes | Yes | No |
 | Temperature and fan modes | Macs with fans | No | No |
 
-Browsers do not tell other apps which tab belongs to which process, so Reef counts tab processes but cannot name them. The browser's own task manager can.
+Browsers do not tell other apps which tab belongs to which process, so Coropolis counts tab processes but cannot name them. The browser's own task manager can.
 
 ## Install
 
@@ -65,16 +67,16 @@ You need [Rust](https://rustup.rs), Node.js and the [Tauri prerequisites](https:
 npx @tauri-apps/cli@2 build
 ```
 
-Use `dev` instead of `build` to run it without packaging. `reef --dump` prints one reading as JSON.
+Use `dev` instead of `build` to run it without packaging. `coropolis --dump` prints one reading as JSON.
 
 ## Language
 
-Reef speaks English and Vietnamese. On Automatic it uses Vietnamese when the system language is Vietnamese, or when the region or time zone is set to Vietnam, and English otherwise. The language menu in the bottom left corner overrides that, and Reef remembers the choice.
+Coropolis speaks English and Vietnamese. On Automatic it uses Vietnamese when the system language is Vietnamese, or when the region or time zone is set to Vietnam, and English otherwise. The language menu in the bottom left corner overrides that, and Coropolis remembers the choice.
 
 ## Privacy
 
-Reef makes no network requests. Everything it reads stays on your computer.
+Coropolis makes no network requests. Everything it reads stays on your computer.
 
 ---
 
-**Tiếng Việt:** Reef là app theo dõi CPU, RAM và GPU dưới dạng một thành phố thu nhỏ. App tự chọn tiếng Việt hoặc tiếng Anh theo ngôn ngữ và khu vực của máy. Muốn đổi thì dùng menu ở góc dưới bên trái.
+**Tiếng Việt:** Coropolis là app theo dõi CPU, RAM và GPU dưới dạng một thành phố thu nhỏ. App tự chọn tiếng Việt hoặc tiếng Anh theo ngôn ngữ và khu vực của máy. Muốn đổi thì dùng menu ở góc dưới bên trái.
