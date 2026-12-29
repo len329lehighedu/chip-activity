@@ -78,7 +78,7 @@ fn fan_set(mode: String) -> Result<(), String> {
 #[cfg(any(windows, target_os = "macos"))]
 fn platform_icon(path: &str) -> Option<String> {
     use base64::Engine;
-    let i = file_icon_provider::get_file_icon(path, 64).ok()?;
+    let i = file_icon_provider::get_file_icon(path, 128).ok()?;
     let mut out = Vec::new();
     let mut e = png::Encoder::new(&mut out, i.width, i.height);
     e.set_color(png::ColorType::Rgba);

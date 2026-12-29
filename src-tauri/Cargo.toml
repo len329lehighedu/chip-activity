@@ -1,7 +1,7 @@
 [package]
 name = "reef"
 version = "0.1.0"
-description = "A living activity monitor: your computer as an aquarium"
+description = "A living activity monitor: your computer as a small city"
 edition = "2021"
 
 [build-dependencies]

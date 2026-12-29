@@ -6,33 +6,40 @@
 <title>Reef</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<header id="gauges">
-  <section class="gauge" id="g-cpu"><h2>CPU</h2><p class="big"></p><canvas></canvas><p class="note"></p></section>
-  <section class="gauge" id="g-mem"><h2>RAM</h2><p class="big"></p><canvas></canvas><p class="note"></p></section>
-  <section class="gauge" id="g-gpu"><h2>GPU</h2><p class="big"></p><canvas></canvas><p class="note"></p></section>
-</header>
-<main>
-  <div id="tank"><canvas aria-hidden="true"></canvas><select id="lang"><option value="auto"></option><option value="en" lang="en">English</option><option value="vi" lang="vi">Tiếng Việt</option></select></div>
-  <aside>
-    <section id="training" hidden></section>
+<body data-theme="day">
+<main id="city">
+  <canvas aria-hidden="true"></canvas>
+  <header id="gauges" data-keep>
+    <section class="gauge" id="g-cpu"><h2>CPU</h2><p class="big"></p><canvas></canvas><p class="note"></p></section>
+    <section class="gauge" id="g-mem"><h2>RAM</h2><p class="big"></p><canvas></canvas><p class="note"></p></section>
+    <section class="gauge" id="g-gpu"><h2>GPU</h2><p class="big"></p><canvas></canvas><p class="note"></p></section>
+  </header>
+  <div id="corner" data-keep>
+    <button id="open" aria-controls="panel"></button>
     <div class="fan" id="fan" hidden></div>
-    <div class="bar">
-      <div class="tabs" role="group">
-        <button data-m="cpu">CPU</button><button data-m="mem">RAM</button><button data-m="gpu">GPU</button>
-      </div>
-      <input id="find" type="search" autocomplete="off" spellcheck="false">
-    </div>
-    <p id="hint" hidden></p>
-    <ul id="list"></ul>
-  </aside>
+  </div>
+  <div id="prefs" data-keep><select id="theme"><option value="day"></option><option value="night"></option><option value="plan"></option></select><select id="lang"><option value="auto"></option><option value="en" lang="en">English</option><option value="vi" lang="vi">Tiếng Việt</option></select></div>
+  <p id="legend"></p>
+  <div id="tip" hidden></div>
+  <section id="card" hidden></section>
 </main>
+<aside id="panel" hidden>
+  <section id="training" hidden></section>
+  <div class="bar">
+    <div class="tabs" role="group">
+      <button data-m="cpu">CPU</button><button data-m="mem">RAM</button><button data-m="gpu">GPU</button>
+    </div>
+    <input id="find" type="search" autocomplete="off" spellcheck="false">
+  </div>
+  <p id="hint" hidden></p>
+  <ul id="list"></ul>
+</aside>
 <dialog id="ask"><h3></h3><p></p><div class="row"><button value="no"></button><button value="yes" class="danger"></button></div></dialog>
 <div id="toast" role="status"></div>
 <script src="i18n.js"></script>
 <script src="common.js"></script>
 <script src="fan.js"></script>
-<script src="tank.js"></script>
+<script src="city.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

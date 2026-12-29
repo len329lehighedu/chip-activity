@@ -5,11 +5,13 @@ let history = [], order = [], overList = false;
 const SPAN = 120_000;
 
 const fan = new Fan($("#fan"), toast);
-const tank = new Tank($("#tank canvas"), id => { picked = id; render(true); });
+const city = new City($("#city"), id => { picked = id; render(true); });
 
 function setLang(l) {
   useLang(l);
   $("#lang").options[0].textContent = T.auto; $("#lang").setAttribute("aria-label", T.language); $("#lang").title = T.language; $("#find").placeholder = T.find; $("#find").setAttribute("aria-label", T.find);
+  $("#open").textContent = $("#panel").hidden ? T.list : T.hideList; $("#legend").textContent = T.legend; $("#theme").setAttribute("aria-label", T.background); $("#theme").title = T.background;
+  [...$("#theme").options].forEach(o => o.textContent = T.themes[o.value]);
   fan.draw();
   if (snap) render(true);
 }
@@ -22,17 +24,16 @@ function gauges() {
   put(M, mem(s.mem_used), [tight, T.of(mem(s.mem_total)), s.swap_used > 5e7 ? T.swap(mem(s.swap_used)) : T.noswap].filter(Boolean).join(". "), tight);
   const top = [...s.groups].sort(byMetric("gpu"))[0];
   put(G, s.gpu == null ? "–" : pct(s.gpu), s.gpu == null ? T.gpuNone : !s.gpu_by_process ? T.gpuTotal : s.gpu < .02 || !top || top.gpu < .01 ? T.gpuIdle : T.gpuTop(nameOf(top), pct(top.gpu)));
-  [[C, 0, "#E8603C"], [M, 1, "#2E8C88"], [G, 2, "#D1900A"]].forEach(([e, i, c]) => spark($("canvas", e), i, c));
+  [C, M, G].forEach((e, i) => spark($("canvas", e), i, getComputedStyle(document.body).getPropertyValue("--ink")));
 }
 
 function spark(c, i, color) {
   const d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (!w) return;
   c.width = w * d; c.height = h * d; const x = c.getContext("2d"); x.scale(d, d);
-  x.strokeStyle = "#DCCFB5"; x.beginPath(); x.moveTo(0, h - .5); x.lineTo(w, h - .5); x.stroke();
   const now = history.at(-1).t, X = p => w - 2 - (now - p.t) / SPAN * (w - 2), Y = p => h - 1 - p.v[i] * (h - 4);
   x.beginPath(); history.forEach((p, k) => k ? x.lineTo(X(p), Y(p)) : x.moveTo(X(p), Y(p)));
   x.strokeStyle = color; x.lineWidth = 2; x.lineJoin = "round"; x.stroke();
-  x.lineTo(X(history.at(-1)), h); x.lineTo(X(history[0]), h); x.globalAlpha = .16; x.fillStyle = color; x.fill();
+  x.lineTo(X(history.at(-1)), h); x.lineTo(X(history[0]), h); x.globalAlpha = .18; x.fillStyle = color; x.fill();
 }
 document.querySelectorAll(".gauge canvas").forEach((c, i) => c.addEventListener("pointermove", e => {
   if (!history.length) return;
@@ -80,33 +81,33 @@ function list(force) {
       li.append(b);
     }
     if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] ?? null);
-    const img = tank.icons.get(g.icon);
+    const img = city.icons.get(g.icon);
     if (img?.width && $(".dot", li)) $(".dot", li).replaceWith(face(g));
     if ($(".dot", li)) $(".dot", li).textContent = nameOf(g)[0].toUpperCase();
     $(".n", li).textContent = $(".n", li).title = nameOf(g); $(".v", li).textContent = show(g, metric);
-    const state = g.paused ? T.paused : g.yielding ? T.yielding : null;
-    $(".d", li).textContent = [state, g.tabs ? T.tabs(g.tabs) : g.count ? T.procs(g.count) : T.unlisted].filter(Boolean).join(", ");
+    $(".d", li).textContent = detail(g);
     $(".t i", li).style.width = Math.min(100, g[metric] / max * 100) + "%";
-    const on = g.id === picked; li.classList.toggle("on", on); $(".item", li).setAttribute("aria-expanded", on);
-    more(li, on ? g : null);
+    const on = g.id === picked; li.classList.toggle("on", on); $(".item", li).setAttribute("aria-pressed", on);
   });
   old.forEach(li => li.remove());
 }
 
 function face(g) {
-  const img = tank.icons.get(g.icon);
+  const img = city.icons.get(g.icon);
   if (img?.width) { const i = el("img"); i.src = img.src; i.alt = ""; return i; }
   const d = el("span", "dot", nameOf(g)[0].toUpperCase()); d.style.background = g.kind === "training" ? "#F0A03A" : colorOf(g); return d;
 }
 
-function more(li, g) {
-  let box = $(".more", li);
-  if (!g) { box?.remove(); return; }
-  const key = [lang, g.controllable, g.paused, g.yielding].join();
-  if (!box || box.dataset.key !== key) {
-    box?.remove(); box = el("div", "more"); box.dataset.key = key; const dl = el("dl");
+/* Details and actions for the picked app, placed beside its district. */
+function card() {
+  const box = $("#card"), rest = picked === "rest", g = rest ? city.apps.find(a => a.id === "rest")?.g : snap.groups.find(g => g.id === picked);
+  if (!g) { picked = null; box.hidden = true; return; }
+  const key = [picked, lang, g.controllable, g.paused, g.yielding, !!city.icons.get(g.icon)?.width].join();
+  if (box.hidden || box.dataset.key !== key) {
+    box.dataset.key = key; box.hidden = false;
+    const head = el("header"), dl = el("dl"); head.append(face(g), el("h3", "", nameOf(g)), el("p")); $("h3", head).title = nameOf(g);
     for (const [m, n] of [["cpu", "CPU"], ["mem", "RAM"], ["gpu", "GPU"]]) { const d = el("div"), v = el("dd"); v.dataset.m = m; d.append(el("dt", "", n), v); dl.append(d); }
-    box.append(dl);
+    box.replaceChildren(head, dl);
     if (g.controllable) {
       const row = el("div", "row"), add = (a, cls, tip) => { const b = el("button", cls, T[a]); if (tip) b.title = tip; b.onclick = () => act(snap.groups.find(x => x.id === g.id) ?? g, a); row.append(b); };
       if (!g.yielding) add("yield", "", T.yieldTip); else if (os.yield_reversible) add("restore");
@@ -114,10 +115,13 @@ function more(li, g) {
       if (os.can_pause && (g.kind === "script" || g.kind === "training" || g.paused)) add(g.paused ? "resume" : "pause");
       add("quit", "danger"); box.append(row);
     }
-    li.append(box);
   }
+  const p = $("header p", box); p.textContent = p.title = detail(g);
   box.querySelectorAll("dd").forEach(d => { d.textContent = d.dataset.m === "gpu" && !snap.gpu_by_process ? "–" : show(g, d.dataset.m); });
+  const [x, y] = city.spot(picked, box.offsetWidth, box.offsetHeight); box.style.transform = `translate(${x | 0}px,${y | 0}px)`;
 }
+
+const detail = g => [g.paused ? T.paused : g.yielding ? T.yielding : null, g.tabs ? T.tabs(g.tabs) : g.count ? T.procs(g.count) : T.unlisted].filter(Boolean).join(", ");
 
 function confirmBox(title, body, yes) {
   const d = $("#ask"), [no, ok] = d.querySelectorAll("button");
@@ -140,8 +144,10 @@ function toast(text) { const t = $("#toast"); t.textContent = text; t.classList.
 function render(force) {
   if (!snap) return;
   document.querySelectorAll("[data-m][aria-pressed],.tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === metric));
-  gauges(); training(); list(force);
-  tank.update(snap, snap.groups, metric, picked, { name: nameOf, value: g => show(g, metric), p: T.pcore, e: T.ecore, c: T.cores });
+  gauges(); if (!$("#panel").hidden) { training(); list(force); }
+  city.picked = picked;
+  city.update(snap, { text: lang, name: nameOf, p: T.pcores, e: T.ecores, c: T.allCores, free: T.free(mem(Math.max(0, snap.mem_total - snap.mem_used))), core: (i, c) => T.oneCore(i + 1, c.performance, pct(c.load)) });
+  card();
   if (force && picked) document.querySelector("#list .on")?.scrollIntoView({ block: "nearest" });
 }
 
@@ -153,7 +159,8 @@ async function poll() {
     const now = Date.now(), cpu = snap.cores.reduce((a, c) => a + c.load, 0) / snap.cores.length;
     history.push({ t: now, v: [cpu, snap.mem_used / snap.mem_total, snap.gpu ?? 0] });
     history = history.filter(p => now - p.t <= SPAN);
-    loadIcons(tank, snap.groups); render(false); fan.poll();
+    loadIcons(city, snap.groups); render(false); await fan.poll();
+    city.rpm = fan.now?.rpm.length ? fan.now.rpm.reduce((a, b) => a + b, 0) / fan.now.rpm.length : 0;
   } catch (e) { console.error(e); toast(T.noRead); } finally { polling = false; }
 }
 async function run() { await poll(); setTimeout(run, document.hidden ? 8000 : 2000); }
@@ -162,7 +169,10 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { metri
 $("#find").oninput = () => render(true);
 const chooseLang = () => { $("#lang").value = localStorage.lang || "auto"; setLang(currentLang(os.locale)); };
 $("#lang").onchange = e => { if (e.target.value === "auto") delete localStorage.lang; else localStorage.lang = e.target.value; chooseLang(); };
+function useTheme(name) { document.body.dataset.theme = localStorage.theme = $("#theme").value = name; city.theme(name); if (snap) render(false); }
+$("#theme").onchange = e => useTheme(e.target.value);
+$("#open").onclick = () => { $("#panel").hidden = !$("#panel").hidden; localStorage.list = $("#panel").hidden ? "" : "open"; $("#open").textContent = $("#panel").hidden ? T.list : T.hideList; requestAnimationFrame(() => render(true)); };
 $("#list").onpointerenter = () => overList = true; $("#list").onpointerleave = () => overList = false;
 addEventListener("keydown", e => { if (e.key === "Escape" && picked && !$("#ask").open) { picked = null; render(false); } });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
-invoke("info").then(i => { os = i; chooseLang(); run(); });
+invoke("info").then(i => { os = i; $("#panel").hidden = !localStorage.list; useTheme(THEMES[localStorage.theme] ? localStorage.theme : "day"); chooseLang(); run(); });

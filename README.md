@@ -1,23 +1,24 @@
 # Reef
 
-An activity monitor that shows your computer as an aquarium. It runs on macOS (Apple silicon and Intel), Windows and Linux.
+An activity monitor that shows your computer as a small city. It runs on macOS (Apple silicon and Intel), Windows and Linux.
 
-![Reef showing a training run, Chrome and other apps as sea creatures](docs/screenshot.jpg)
+![Reef showing a training run, Chrome and other apps as city districts with their logos](docs/screenshot.jpg)
 
 *The screenshot uses sample data.*
 
-## Reading the tank
+## Reading the city
 
 | You see | It means |
 |---|---|
-| Water level | RAM in use, with a ruler on the glass |
-| Tubes on the seabed | CPU cores: taller is busier. Orange is performance, yellow is efficiency |
-| Light from the surface | GPU use |
-| A fish | An app. Bigger means more memory, faster means more CPU, a glow means GPU |
-| A jellyfish | A browser, with one tentacle per tab process |
-| A school of fish | A Python training run, with one fish per busy worker |
+| A district | An app, with its logo on the roofs |
+| Built land | RAM in use. The parks are free RAM |
+| Taller buildings, more lit windows | More CPU. Heights are compressed so small apps stay visible |
+| A glow on the streets | GPU use |
+| Chimneys | Busy workers of a Python training run |
+| Tanks on the quay, traffic | CPU cores: fuller is busier. Orange is performance, green is efficiency |
+| Wind turbines, clouds | Fan speed, on Macs with fans |
 
-Click a creature or a row to see its numbers, lower its priority, pause it or quit it.
+Click a district to see its numbers, lower its priority, pause it or quit it. **Show list** opens every app as a searchable list. The menu in the bottom left corner changes the background: day, night or blueprint.
 
 ## For long training runs
 
@@ -68,7 +69,7 @@ Use `dev` instead of `build` to run it without packaging. `reef --dump` prints o
 
 ## Language
 
-Reef speaks English and Vietnamese. On Automatic it uses Vietnamese when the system language is Vietnamese, or when the region or time zone is set to Vietnam, and English otherwise. The menu in the bottom left corner overrides that, and Reef remembers the choice.
+Reef speaks English and Vietnamese. On Automatic it uses Vietnamese when the system language is Vietnamese, or when the region or time zone is set to Vietnam, and English otherwise. The language menu in the bottom left corner overrides that, and Reef remembers the choice.
 
 ## Privacy
 
@@ -76,4 +77,4 @@ Reef makes no network requests. Everything it reads stays on your computer.
 
 ---
 
-**Tiếng Việt:** Reef là app theo dõi CPU, RAM và GPU dưới dạng một bể cá. App tự chọn tiếng Việt hoặc tiếng Anh theo ngôn ngữ và khu vực của máy. Muốn đổi thì dùng menu ở góc dưới bên trái.
+**Tiếng Việt:** Reef là app theo dõi CPU, RAM và GPU dưới dạng một thành phố thu nhỏ. App tự chọn tiếng Việt hoặc tiếng Anh theo ngôn ngữ và khu vực của máy. Muốn đổi thì dùng menu ở góc dưới bên trái.

@@ -21,7 +21,7 @@ pub struct Core {
     load: f64,
 }
 
-/// One creature in the tank: an app, or a script with all its workers.
+/// One district of the city: an app, or a script with all its workers.
 #[derive(Serialize, Clone)]
 pub struct Group {
     id: String,
@@ -321,7 +321,7 @@ impl Sampler {
                         group: format!("py:{s}"),
                         name: file_name(s),
                         kind: if self.training.is_match(s) { Kind::Training } else { Kind::Script },
-                        icon: None,
+                        icon: python_icon(c),
                         tab: false,
                     };
                 }
@@ -365,7 +365,8 @@ impl Sampler {
             return simple("sys:display", &short, Kind::System);
         }
         if !self.owned(p) || path.is_empty() || is_system_path(&path) || SESSION.contains(&lower.as_str()) {
-            return simple("sys:", "System", Kind::System);
+            let icon = cfg!(target_os = "macos").then(|| "/System/Applications/System Settings.app".to_string());
+            return Identity { icon, ..simple("sys:", "System", Kind::System) };
         }
         if BROWSERS.contains(&lower.as_str()) || (cfg!(target_os = "linux") && BROWSERS.contains(&file_name(&path).to_lowercase().as_str())) {
             return Identity { group: format!("app:{path}"), name: pretty(&path), kind: Kind::Browser, icon: Some(path), tab: tab() };
@@ -375,6 +376,15 @@ impl Sampler {
         }
         simple(&format!("cmd:{short}"), &short, Kind::Script)
     }
+}
+
+/// Python's own icon: from its app bundle on macOS, from the executable on Windows.
+fn python_icon(p: &Process) -> Option<String> {
+    let exe = p.exe()?.to_string_lossy().into_owned();
+    if cfg!(windows) {
+        return Some(exe);
+    }
+    exe.find(".app/").map(|end| exe[..end + 4].to_string())
 }
 
 fn simple(group: &str, name: &str, kind: Kind) -> Identity {

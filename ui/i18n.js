@@ -9,7 +9,10 @@ function pickLang(choice, locale, zone) {
 
 const STRINGS = {
   en: {
-    language: "Language", fan: "Fans", fanModes: { auto: "Auto", cool: "Cool", max: "Max" }, fanTips: { auto: "macOS decides", cool: "75%, and full speed when that is not enough", max: "Full speed, loud" }, fanWait: "Taking control of the fans…", fanNo: "Could not change the fan mode.", fanOther: "Set by another app", noTraining: "No training running", trainingNow: (n, c) => `${n}, ${c} cores`, auto: "Automatic", find: "Find an app", system: "System and background services", kernel: "Kernel and short-lived processes", unlisted: "Too brief to list",
+    language: "Language", list: "Show list", hideList: "Hide list", background: "Background", themes: { day: "Day", night: "Night", plan: "Blueprint" },
+    legend: "Taller buildings use more CPU\nBuilt land is RAM in use, parks are free\nA glow means GPU use", rest: n => `${n} other apps`, free: m => `Parks: ${m} of RAM free`,
+    pcores: n => `${n} performance cores`, ecores: n => `${n} efficiency cores`, allCores: n => `${n} CPU cores`, oneCore: (i, p, v) => `Core ${i}, ${p ? "performance" : "efficiency"}: ${v}`,
+    fan: "Fans", fanModes: { auto: "Auto", cool: "Cool", max: "Max" }, fanTips: { auto: "macOS decides", cool: "75%, and full speed when that is not enough", max: "Full speed, loud" }, fanWait: "Taking control of the fans…", fanNo: "Could not change the fan mode.", fanOther: "Set by another app", noTraining: "No training running", trainingNow: (n, c) => `${n}, ${c} cores`, auto: "Automatic", find: "Find an app", system: "System and background services", kernel: "Kernel and short-lived processes", unlisted: "Too brief to list",
     busy: (a, b) => `${a} of ${b} cores busy`, of: t => `of ${t}`, swap: s => `${s} swapped to disk`, noswap: "No swap in use",
     pressure: { 2: "Memory is getting tight", 4: "Memory is critically low" },
     gpuTop: (n, p) => `Mostly ${n}, ${p}`, gpuIdle: "Resting", gpuNone: "Not readable on this machine", gpuTotal: "Per-app use not available here",
@@ -33,7 +36,10 @@ const STRINGS = {
     pcore: "Performance", ecore: "Efficiency", cores: "Cores",
   },
   vi: {
-    language: "Ngôn ngữ", fan: "Quạt", fanModes: { auto: "Tự động", cool: "Mát", max: "Tối đa" }, fanTips: { auto: "macOS tự quyết định", cool: "Chạy 75%, tự lên hết cỡ khi vẫn quá nóng", max: "Chạy hết cỡ, khá ồn" }, fanWait: "Đang giành quyền điều khiển quạt…", fanNo: "Không đổi được chế độ quạt.", fanOther: "App khác đang chỉnh", noTraining: "Không có training nào đang chạy", trainingNow: (n, c) => `${n}, ${c} core`, auto: "Tự động", find: "Tìm app", system: "Hệ thống và dịch vụ nền", kernel: "Kernel và tiến trình chớp nhoáng", unlisted: "Chạy quá ngắn để liệt kê",
+    language: "Ngôn ngữ", list: "Hiện danh sách", hideList: "Ẩn danh sách", background: "Nền", themes: { day: "Ban ngày", night: "Ban đêm", plan: "Bản vẽ" },
+    legend: "Nhà càng cao càng tốn CPU\nĐất đã xây là RAM đang dùng, công viên là còn trống\nQuầng sáng là đang dùng GPU", rest: n => `${n} app khác`, free: m => `Công viên: còn trống ${m} RAM`,
+    pcores: n => `${n} core hiệu năng`, ecores: n => `${n} core tiết kiệm`, allCores: n => `${n} core CPU`, oneCore: (i, p, v) => `Core ${i}, ${p ? "hiệu năng" : "tiết kiệm"}: ${v}`,
+    fan: "Quạt", fanModes: { auto: "Tự động", cool: "Mát", max: "Tối đa" }, fanTips: { auto: "macOS tự quyết định", cool: "Chạy 75%, tự lên hết cỡ khi vẫn quá nóng", max: "Chạy hết cỡ, khá ồn" }, fanWait: "Đang giành quyền điều khiển quạt…", fanNo: "Không đổi được chế độ quạt.", fanOther: "App khác đang chỉnh", noTraining: "Không có training nào đang chạy", trainingNow: (n, c) => `${n}, ${c} core`, auto: "Tự động", find: "Tìm app", system: "Hệ thống và dịch vụ nền", kernel: "Kernel và tiến trình chớp nhoáng", unlisted: "Chạy quá ngắn để liệt kê",
     busy: (a, b) => `${a} trên ${b} core đang bận`, of: t => `trên ${t}`, swap: s => `${s} phải đẩy ra ổ đĩa`, noswap: "Chưa phải dùng swap",
     pressure: { 2: "RAM sắp chật", 4: "RAM gần cạn" },
     gpuTop: (n, p) => `Chủ yếu là ${n}, ${p}`, gpuIdle: "Đang nghỉ", gpuNone: "Máy này không cho đọc GPU", gpuTotal: "Không tách được theo từng app",
