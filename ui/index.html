@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reef</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="gauges">
+  <section class="gauge" id="g-cpu"><h2>CPU</h2><p class="big"></p><canvas></canvas><p class="note"></p></section>
+  <section class="gauge" id="g-mem"><h2>RAM</h2><p class="big"></p><canvas></canvas><p class="note"></p></section>
+  <section class="gauge" id="g-gpu"><h2>GPU</h2><p class="big"></p><canvas></canvas><p class="note"></p></section>
+</header>
+<main>
+  <div id="tank"><canvas aria-hidden="true"></canvas><button id="lang"></button></div>
+  <aside>
+    <section id="training" hidden></section>
+    <div class="bar">
+      <div class="tabs" role="group">
+        <button data-m="cpu">CPU</button><button data-m="mem">RAM</button><button data-m="gpu">GPU</button>
+      </div>
+      <input id="find" type="search" autocomplete="off" spellcheck="false">
+    </div>
+    <p id="hint" hidden></p>
+    <ul id="list"></ul>
+  </aside>
+</main>
+<dialog id="ask"><h3></h3><p></p><div class="row"><button value="no"></button><button value="yes" class="danger"></button></div></dialog>
+<div id="toast" role="status"></div>
+<script src="i18n.js"></script>
+<script src="tank.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

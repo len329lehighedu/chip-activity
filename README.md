@@ -1,0 +1,64 @@
+# Reef
+
+An activity monitor that shows your computer as an aquarium. It runs on macOS (Apple silicon and Intel), Windows and Linux.
+
+![Reef showing a training run, Chrome and other apps as sea creatures](docs/screenshot.jpg)
+
+*The screenshot uses sample data.*
+
+## Reading the tank
+
+| You see | It means |
+|---|---|
+| Water level | RAM in use, with a ruler on the glass |
+| Tubes on the seabed | CPU cores: taller is busier. Orange is performance, yellow is efficiency |
+| Light from the surface | GPU use |
+| A fish | An app. Bigger means more memory, faster means more CPU, a glow means GPU |
+| A jellyfish | A browser, with one tentacle per tab process |
+| A school of fish | A Python training run, with one fish per busy worker |
+
+Click a creature or a row to see its numbers, lower its priority, pause it or quit it.
+
+## For long training runs
+
+Reef groups all the worker processes of a Python script into one entry. It shows how much of a core each worker gets. If the workers are short of CPU because every core is taken, it names the app competing hardest and offers to make it give way.
+
+A script counts as training when its path contains a word such as `train`, `rl`, `ppo`, `sac`, `dqn` or `gym`. The pattern is in [`sampler.rs`](src-tauri/src/sampler.rs).
+
+## What each system supports
+
+| | macOS | Windows | Linux |
+|---|---|---|---|
+| CPU, RAM, processes | Yes | Yes | Yes |
+| Total GPU use | Yes | Yes | NVIDIA and AMD |
+| GPU use by app | Apple silicon | Yes | NVIDIA, if the driver reports it |
+| Performance and efficiency cores shown apart | Yes | No | Intel hybrid CPUs |
+| Lower priority | Yes | Yes | Yes, but it cannot be raised again without root |
+| Pause and resume | Yes | No | Yes |
+| App icons | Yes | Yes | No |
+
+Browsers do not tell other apps which tab belongs to which process, so Reef counts tab processes but cannot name them. The browser's own task manager can.
+
+## Install
+
+Installers appear under Releases when a version is tagged. Every push also builds them: open the latest run under Actions and download the one for your system.
+
+The builds are not signed with a paid certificate. On macOS, allow the app in System Settings > Privacy & Security after the first attempt to open it. On Windows, choose More info > Run anyway.
+
+## Build it yourself
+
+You need [Rust](https://rustup.rs), Node.js and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system.
+
+```bash
+npx @tauri-apps/cli@2 build
+```
+
+Use `dev` instead of `build` to run it without packaging. `reef --dump` prints one reading as JSON.
+
+## Privacy
+
+Reef makes no network requests. Everything it reads stays on your computer.
+
+---
+
+**Tiếng Việt:** Reef là app theo dõi CPU, RAM và GPU dưới dạng một bể cá. Giao diện có tiếng Việt, đổi ở góc dưới bên trái.
