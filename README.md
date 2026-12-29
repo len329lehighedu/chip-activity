@@ -36,7 +36,17 @@ On Macs with fans, Coropolis shows the hottest CPU sensor and the fan speed, and
 - **Cool**: 75% of top speed, rising to full speed when that is not enough.
 - **Max**: full speed.
 
-There is no way to slow the fans down. macOS asks for an administrator password the first time you change the mode after opening Coropolis. That starts a helper which only understands these three modes, installs nothing, and gives the fans back to macOS when Coropolis quits. The method relies on undocumented hardware keys, so a macOS update could break it.
+A mode you click lasts until you quit the app. The timer can run a mode once for a set time, or every day between two times, and both keep working after you quit.
+
+There is no way to slow the fans down. The first time you change the mode, macOS asks for an administrator password and Coropolis installs a small system service. It does not ask again. The service runs as root, so it is deliberately narrow: it answers only the user who installed it, understands only these modes and times, and gives the fans back to macOS when nothing asks for more or when it stops. **Remove the fan helper** in the timer panel uninstalls it.
+
+What gets installed:
+
+- `/Library/PrivilegedHelperTools/dev.coropolis.fan`
+- `/Library/LaunchDaemons/dev.coropolis.fan.plist`
+- `/Library/Application Support/Coropolis/fan.json`
+
+The method relies on undocumented hardware keys, so a macOS update could break it.
 
 ## What each system supports
 

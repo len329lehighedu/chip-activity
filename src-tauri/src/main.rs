@@ -2,6 +2,8 @@
 
 #[cfg(target_os = "macos")]
 mod fan;
+#[cfg(target_os = "macos")]
+mod fan_service;
 mod platform;
 mod sampler;
 
@@ -60,19 +62,33 @@ fn fan_read() -> Option<serde_json::Value> {
     None
 }
 
-// Async because the password prompt can stay open for minutes.
+/// Talks to the fan service. The first change installs it, so this can wait minutes for a password.
 #[tauri::command(async)]
-fn fan_set(mode: String) -> Result<(), String> {
+fn fan_ask(request: serde_json::Value) -> Result<Option<serde_json::Value>, String> {
     #[cfg(target_os = "macos")]
     {
-        static CONTROL: Mutex<fan::Control> = Mutex::new(fan::Control::new());
-        CONTROL.try_lock().map_err(|_| "busy")?.set(&mode)
+        use fan_service::Request;
+        static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+        let r: Request = serde_json::from_value(request).map_err(|e| e.to_string())?;
+        if matches!(r, Request::Status) {
+            return Ok(fan_service::ask(&r).and_then(|s| serde_json::to_value(s).ok()));
+        }
+        let _guard = ONE_AT_A_TIME.try_lock().map_err(|_| "busy")?;
+        fan_service::request(r).map(|s| serde_json::to_value(s).ok())
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = mode;
+        let _ = request;
         Err("unsupported".into())
     }
+}
+
+#[tauri::command(async)]
+fn fan_remove() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    return fan_service::remove();
+    #[cfg(not(target_os = "macos"))]
+    Err("unsupported".into())
 }
 
 #[cfg(any(windows, target_os = "macos"))]
@@ -96,8 +112,11 @@ fn main() {
     #[cfg(target_os = "macos")]
     {
         let args: Vec<String> = std::env::args().collect();
-        if args.get(1).is_some_and(|a| a == "--fan-helper") {
-            std::process::exit(fan::helper(&args[2..]));
+        match args.get(1).map(String::as_str) {
+            Some("--fan-service") => std::process::exit(fan_service::run(&args[2..])),
+            Some("--fan-install") => std::process::exit(fan_service::install(&args[2..])),
+            Some("--fan-uninstall") => std::process::exit(fan_service::uninstall()),
+            _ => {}
         }
     }
     // `coropolis --dump` prints one sample as JSON, for checking numbers without the window.
@@ -114,7 +133,7 @@ fn main() {
     }
     tauri::Builder::default()
         .manage(Mutex::new(Sampler::new()))
-        .invoke_handler(tauri::generate_handler![info, snapshot, act, icon, fan_read, fan_set])
+        .invoke_handler(tauri::generate_handler![info, snapshot, act, icon, fan_read, fan_ask, fan_remove])
         .run(tauri::generate_context!())
         .expect("failed to start Coropolis");
 }
