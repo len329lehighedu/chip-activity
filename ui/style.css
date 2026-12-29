@@ -28,6 +28,16 @@ aside{display:flex;flex-direction:column;min-height:0;border-top:1px solid var(-
 #training .cap{font-size:12px;color:var(--soft)}
 #training .say{margin-top:8px;text-wrap:pretty}
 
+.fan{padding:10px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fan[hidden]{display:none}
+.fan p{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.fan p b{font-weight:700}
+.fan p span{color:#56625F;margin-left:8px}
+.fan p.hot b{color:#C8432A}
+.fan .modes{display:flex;flex:none;background:#E9DEC8;border-radius:8px;padding:2px}
+.fan .modes button{border:0;background:none;padding:3px 10px;border-radius:6px;font-weight:600}
+.fan .modes button[aria-pressed=true]{background:#17282B;color:#F3EAD8}
+.fan .modes button:disabled{opacity:.5}
 .bar{display:flex;gap:8px;align-items:center;padding:12px 18px 8px}
 .tabs{display:flex;background:#E9DEC8;border-radius:8px;padding:2px}
 .tabs button{border:0;background:none;padding:4px 11px;border-radius:6px;font-weight:600}

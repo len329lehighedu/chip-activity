@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(target_os = "macos")]
+mod fan;
 mod platform;
 mod sampler;
 
@@ -44,6 +46,35 @@ fn icon(path: String) -> Option<String> {
     platform_icon(&path)
 }
 
+/// Temperature and fan speed, or None where Reef cannot read them.
+#[tauri::command(async)]
+fn fan_read() -> Option<serde_json::Value> {
+    #[cfg(target_os = "macos")]
+    {
+        static MONITOR: std::sync::LazyLock<Mutex<Option<fan::Monitor>>> =
+            std::sync::LazyLock::new(|| Mutex::new(fan::Monitor::new()));
+        let m = MONITOR.lock().unwrap_or_else(|e| e.into_inner());
+        serde_json::to_value(m.as_ref()?.read()).ok()
+    }
+    #[cfg(not(target_os = "macos"))]
+    None
+}
+
+// Async because the password prompt can stay open for minutes.
+#[tauri::command(async)]
+fn fan_set(mode: String) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        static CONTROL: Mutex<fan::Control> = Mutex::new(fan::Control::new());
+        CONTROL.try_lock().map_err(|_| "busy")?.set(&mode)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = mode;
+        Err("unsupported".into())
+    }
+}
+
 #[cfg(any(windows, target_os = "macos"))]
 fn platform_icon(path: &str) -> Option<String> {
     use base64::Engine;
@@ -62,6 +93,13 @@ fn platform_icon(_path: &str) -> Option<String> {
 }
 
 fn main() {
+    #[cfg(target_os = "macos")]
+    {
+        let args: Vec<String> = std::env::args().collect();
+        if args.get(1).is_some_and(|a| a == "--fan-helper") {
+            std::process::exit(fan::helper(&args[2..]));
+        }
+    }
     // `reef --dump` prints one sample as JSON, for checking numbers without the window.
     if std::env::args().any(|a| a == "--dump") {
         let mut s = Sampler::new();
@@ -76,7 +114,7 @@ fn main() {
     }
     tauri::Builder::default()
         .manage(Mutex::new(Sampler::new()))
-        .invoke_handler(tauri::generate_handler![info, snapshot, act, icon])
+        .invoke_handler(tauri::generate_handler![info, snapshot, act, icon, fan_read, fan_set])
         .run(tauri::generate_context!())
         .expect("failed to start Reef");
 }

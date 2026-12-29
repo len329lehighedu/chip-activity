@@ -9,7 +9,7 @@ function pickLang(choice, locale, zone) {
 
 const STRINGS = {
   en: {
-    language: "Language", auto: "Automatic", find: "Find an app", system: "System and background services", kernel: "Kernel and short-lived processes", unlisted: "Too brief to list",
+    language: "Language", fan: "Fans", fanModes: { auto: "Auto", cool: "Cool", max: "Max" }, fanTips: { auto: "macOS decides", cool: "75%, and full speed when that is not enough", max: "Full speed, loud" }, fanWait: "Taking control of the fans…", fanNo: "Could not change the fan mode.", fanOther: "Set by another app", noTraining: "No training running", trainingNow: (n, c) => `${n}, ${c} cores`, auto: "Automatic", find: "Find an app", system: "System and background services", kernel: "Kernel and short-lived processes", unlisted: "Too brief to list",
     busy: (a, b) => `${a} of ${b} cores busy`, of: t => `of ${t}`, swap: s => `${s} swapped to disk`, noswap: "No swap in use",
     pressure: { 2: "Memory is getting tight", 4: "Memory is critically low" },
     gpuTop: (n, p) => `Mostly ${n}, ${p}`, gpuIdle: "Resting", gpuNone: "Not readable on this machine", gpuTotal: "Per-app use not available here",
@@ -33,7 +33,7 @@ const STRINGS = {
     pcore: "Performance", ecore: "Efficiency", cores: "Cores",
   },
   vi: {
-    language: "Ngôn ngữ", auto: "Tự động", find: "Tìm app", system: "Hệ thống và dịch vụ nền", kernel: "Kernel và tiến trình chớp nhoáng", unlisted: "Chạy quá ngắn để liệt kê",
+    language: "Ngôn ngữ", fan: "Quạt", fanModes: { auto: "Tự động", cool: "Mát", max: "Tối đa" }, fanTips: { auto: "macOS tự quyết định", cool: "Chạy 75%, tự lên hết cỡ khi vẫn quá nóng", max: "Chạy hết cỡ, khá ồn" }, fanWait: "Đang giành quyền điều khiển quạt…", fanNo: "Không đổi được chế độ quạt.", fanOther: "App khác đang chỉnh", noTraining: "Không có training nào đang chạy", trainingNow: (n, c) => `${n}, ${c} core`, auto: "Tự động", find: "Tìm app", system: "Hệ thống và dịch vụ nền", kernel: "Kernel và tiến trình chớp nhoáng", unlisted: "Chạy quá ngắn để liệt kê",
     busy: (a, b) => `${a} trên ${b} core đang bận`, of: t => `trên ${t}`, swap: s => `${s} phải đẩy ra ổ đĩa`, noswap: "Chưa phải dùng swap",
     pressure: { 2: "RAM sắp chật", 4: "RAM gần cạn" },
     gpuTop: (n, p) => `Chủ yếu là ${n}, ${p}`, gpuIdle: "Đang nghỉ", gpuNone: "Máy này không cho đọc GPU", gpuTotal: "Không tách được theo từng app",

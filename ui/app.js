@@ -1,28 +1,16 @@
 "use strict";
-const invoke = window.__TAURI__.core.invoke;
-const $ = (q, e = document) => e.querySelector(q);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-let T = STRINGS.en, lang = "en", os = {}, snap = null, metric = localStorage.metric || "cpu", picked = null;
+let os = {}, snap = null, metric = localStorage.metric || "cpu", picked = null;
 let history = [], order = [], overList = false;
 const SPAN = 120_000;
 
+const fan = new Fan($("#fan"), toast);
 const tank = new Tank($("#tank canvas"), id => { picked = id; render(true); });
 
-const num = (v, d = 1) => v.toLocaleString(lang, { minimumFractionDigits: d, maximumFractionDigits: d });
-const pct = v => Math.round(v * 100) + "%";
-const mem = b => b >= 2 ** 30 ? num(b / 2 ** 30) + " GB" : Math.round(b / 2 ** 20) + " MB";
-const show = (g, m) => m === "cpu" ? `${num(g.cpu)} ${T.core}` : m === "mem" ? mem(g.mem) : pct(g.gpu);
-const nameOf = g => g.id === "sys:" ? T.system : g.id === "sys:other" ? T.kernel : g.name;
-const age = t => {
-  const s = Math.max(0, Date.now() / 1000 - t | 0), u = (v, k) => v + T[k];
-  return s >= 86400 ? `${u(s / 86400 | 0, "d")} ${u(s % 86400 / 3600 | 0, "h")}` : s >= 3600 ? `${u(s / 3600 | 0, "h")} ${u(s % 3600 / 60 | 0, "m")}` : s >= 60 ? u(s / 60 | 0, "m") : u(s, "s");
-};
-const byMetric = m => (a, b) => b[m] - a[m] || b.mem - a.mem;
-
 function setLang(l) {
-  lang = l; T = STRINGS[l]; document.documentElement.lang = l;
+  useLang(l);
   $("#lang").options[0].textContent = T.auto; $("#lang").setAttribute("aria-label", T.language); $("#lang").title = T.language; $("#find").placeholder = T.find; $("#find").setAttribute("aria-label", T.find);
+  fan.draw();
   if (snap) render(true);
 }
 
@@ -157,14 +145,6 @@ function render(force) {
   if (force && picked) document.querySelector("#list .on")?.scrollIntoView({ block: "nearest" });
 }
 
-function loadIcons() {
-  for (const g of [...snap.groups].sort(byMetric("mem"))) {
-    if (!g.icon || tank.icons.has(g.icon)) continue;
-    tank.icons.set(g.icon, null);
-    invoke("icon", { path: g.icon }).then(src => { if (!src) return; const i = new Image(); i.onload = () => tank.icons.set(g.icon, i); i.src = src; }).catch(() => {});
-  }
-}
-
 let polling = false;
 async function poll() {
   if (polling) return; polling = true;
@@ -173,14 +153,14 @@ async function poll() {
     const now = Date.now(), cpu = snap.cores.reduce((a, c) => a + c.load, 0) / snap.cores.length;
     history.push({ t: now, v: [cpu, snap.mem_used / snap.mem_total, snap.gpu ?? 0] });
     history = history.filter(p => now - p.t <= SPAN);
-    loadIcons(); render(false);
+    loadIcons(tank, snap.groups); render(false); fan.poll();
   } catch (e) { console.error(e); toast(T.noRead); } finally { polling = false; }
 }
 async function run() { await poll(); setTimeout(run, document.hidden ? 8000 : 2000); }
 
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { metric = localStorage.metric = b.dataset.m; render(true); });
 $("#find").oninput = () => render(true);
-const chooseLang = () => { $("#lang").value = localStorage.lang || "auto"; setLang(pickLang(localStorage.lang, os.locale, Intl.DateTimeFormat().resolvedOptions().timeZone)); };
+const chooseLang = () => { $("#lang").value = localStorage.lang || "auto"; setLang(currentLang(os.locale)); };
 $("#lang").onchange = e => { if (e.target.value === "auto") delete localStorage.lang; else localStorage.lang = e.target.value; chooseLang(); };
 $("#list").onpointerenter = () => overList = true; $("#list").onpointerleave = () => overList = false;
 addEventListener("keydown", e => { if (e.key === "Escape" && picked && !$("#ask").open) { picked = null; render(false); } });

@@ -16,6 +16,7 @@
   <div id="tank"><canvas aria-hidden="true"></canvas><select id="lang"><option value="auto"></option><option value="en" lang="en">English</option><option value="vi" lang="vi">Tiếng Việt</option></select></div>
   <aside>
     <section id="training" hidden></section>
+    <div class="fan" id="fan" hidden></div>
     <div class="bar">
       <div class="tabs" role="group">
         <button data-m="cpu">CPU</button><button data-m="mem">RAM</button><button data-m="gpu">GPU</button>
@@ -29,6 +30,8 @@
 <dialog id="ask"><h3></h3><p></p><div class="row"><button value="no"></button><button value="yes" class="danger"></button></div></dialog>
 <div id="toast" role="status"></div>
 <script src="i18n.js"></script>
+<script src="common.js"></script>
+<script src="fan.js"></script>
 <script src="tank.js"></script>
 <script src="app.js"></script>
 </body>

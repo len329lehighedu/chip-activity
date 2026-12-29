@@ -25,6 +25,16 @@ Reef groups all the worker processes of a Python script into one entry. It shows
 
 A script counts as training when its path contains a word such as `train`, `rl`, `ppo`, `sac`, `dqn` or `gym`. The pattern is in [`sampler.rs`](src-tauri/src/sampler.rs).
 
+## Fans
+
+On Macs with fans, Reef shows the hottest CPU sensor and the fan speed, and offers three modes:
+
+- **Auto**: macOS decides.
+- **Cool**: 75% of top speed, rising to full speed when that is not enough.
+- **Max**: full speed.
+
+There is no way to slow the fans down. macOS asks for an administrator password the first time you change the mode after opening Reef. That starts a helper which only understands these three modes, installs nothing, and gives the fans back to macOS when Reef quits. The method relies on undocumented hardware keys, so a macOS update could break it.
+
 ## What each system supports
 
 | | macOS | Windows | Linux |
@@ -36,6 +46,7 @@ A script counts as training when its path contains a word such as `train`, `rl`,
 | Lower priority | Yes | Yes | Yes, but it cannot be raised again without root |
 | Pause and resume | Yes | No | Yes |
 | App icons | Yes | Yes | No |
+| Temperature and fan modes | Macs with fans | No | No |
 
 Browsers do not tell other apps which tab belongs to which process, so Reef counts tab processes but cannot name them. The browser's own task manager can.
 
