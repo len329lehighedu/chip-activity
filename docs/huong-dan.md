@@ -4,7 +4,7 @@
 
 ## Cài đặt
 
-Tải file cho máy của bạn ở trang [Releases](https://github.com/len329lehighedu/coropolis/releases/latest):
+Tải file cho máy của bạn ở trang [Releases](https://github.com/len329lehighedu/chip-activity/releases/latest):
 
 | Máy | File |
 |---|---|

@@ -12,7 +12,7 @@ An activity monitor that takes you inside the chip. Your cores, memory, graphics
 
 ## Install
 
-Download the file for your computer from [Releases](https://github.com/len329lehighedu/coropolis/releases/latest):
+Download the file for your computer from [Releases](https://github.com/len329lehighedu/chip-activity/releases/latest):
 
 | Computer | File |
 |---|---|
