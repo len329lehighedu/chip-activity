@@ -1,6 +1,6 @@
 [package]
 name = "coropolis"
-version = "0.1.0"
+version = "0.2.0"
 description = "A living activity monitor: your computer as a small city"
 edition = "2021"
 license = "MIT"

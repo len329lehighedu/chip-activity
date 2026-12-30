@@ -49,6 +49,13 @@ button,input,select{font:inherit;color:inherit}
 .fan .modes button:hover{background:var(--face2)}
 .fan .modes button[aria-pressed=true]{background:var(--on);color:var(--onText)}
 .fan .modes button:disabled{opacity:.55}
+.fan .speed{display:flex;align-items:center;gap:9px;background:var(--face);color:var(--text);border-radius:9px;padding:6px 11px;justify-self:stretch}
+.fan .speed output{min-width:4ch;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;color:var(--dim)}
+.fan .speed.on output{color:var(--text)}
+.fan .speed input{flex:1;min-width:0;width:0;height:18px;margin:0;padding:0;border:0;background:none;appearance:none;-webkit-appearance:none}
+.fan .speed input::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--on) var(--at),var(--face2) var(--at))}
+.fan .speed input::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;margin-top:-6px;border-radius:50%;background:var(--on);border:2px solid var(--face)}
+.fan .speed input:disabled{opacity:.55}
 
 #prefs{position:absolute;left:clamp(14px,2vw,28px);bottom:14px;display:flex;gap:7px}
 #prefs select{border:0;border-radius:8px;padding:5px 7px;background:var(--face);color:var(--text)}

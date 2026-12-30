@@ -51,19 +51,20 @@ A script counts as training when its path contains a word such as `train`, `rl`,
 
 ## Fans
 
-On Macs with fans, Coropolis shows the hottest CPU sensor and the fan speed, and offers three modes:
+On Macs with fans, Coropolis shows the hottest CPU sensor and the fan speed, and offers three modes and a slider:
 
 - **Auto**: macOS decides.
 - **Cool**: 75% of top speed, rising to full speed when that is not enough.
 - **Max**: full speed.
+- **Slider**: any speed between the lowest and the highest the Mac allows. It is hidden if the fans have only one speed.
 
-A mode you click lasts until you quit the app. The timer can run a mode once for a set time, or every day between two times, and both keep working after you quit.
+A mode or speed you pick lasts until you quit the app. The timer can run a mode once for a set time, or every day between two times, and both keep working after you quit.
 
-Coropolis reads the top speed that the Mac reports for each fan and never asks for more than that. No mode slows the fans down.
+Coropolis reads the lowest and highest speed that the Mac reports for each fan and stays between them. The slider can make the fans slower than macOS would. When the CPU sensors average 98°C, the fans go to full speed until the average drops below 92°C.
 
 On a Mac without fans, such as a MacBook Air, the fan controls stay hidden and everything else works. They are also hidden on Windows and Linux, where fan control is not supported, even if the computer has fans.
 
-The first time you change the mode, macOS asks for an administrator password and Coropolis installs a small system service. It does not ask again. The service runs as root, so it is deliberately narrow: it answers only the user who installed it, understands only these modes and times, and gives the fans back to macOS when nothing asks for more or when it stops. **Remove the fan helper** in the timer panel uninstalls it.
+The first time you change the mode, macOS asks for an administrator password and Coropolis installs a small system service. It does not ask each time. An update that changes the service asks once more. The service runs as root, so it is deliberately narrow: it answers only the user who installed it, understands only these modes, speeds and times, and gives the fans back to macOS when nothing asks for more or when it stops. **Remove the fan helper** in the timer panel uninstalls it.
 
 What gets installed:
 

@@ -153,6 +153,8 @@ impl Drop for Smc {
 pub struct Reading {
     rpm: Vec<f64>,
     rpm_max: f64,
+    /// Lowest speed the hardware allows, as a share of the top speed.
+    least: f64,
     /// Hottest CPU sensor, in Celsius.
     hot: Option<f64>,
     /// True while something other than macOS sets the speed.
@@ -176,6 +178,7 @@ impl Monitor {
         let all = |suffix: &str| (0..n).filter_map(|i| self.smc.read(key(&format!("F{i}{suffix}")))).collect::<Vec<_>>();
         Reading {
             rpm: all("Ac"),
+            least: (0..n).filter_map(|i| limits(&self.smc, i)).map(|(min, max)| min / max).fold(LEAST as f64 / 100.0, f64::max),
             rpm_max: all("Mx").into_iter().fold(0.0, f64::max),
             hot: self.smc.temperatures(&self.sensors).into_iter().reduce(f64::max),
             manual: (0..n).any(|i| self.smc.mode_key(i).and_then(|k| self.smc.read(k)) == Some(1.0)),
@@ -184,11 +187,58 @@ impl Monitor {
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug)]
-#[serde(rename_all = "lowercase")]
+#[serde(try_from = "String", into = "String")]
 pub enum Mode {
     Auto,
     Cool,
     Max,
+    /// A speed picked by hand, in percent of the top speed. Written as "60%".
+    Speed(u8),
+}
+
+/// The lowest percentage that is accepted. Most fans have a higher limit of their own, which also applies.
+const LEAST: u8 = 20;
+
+impl TryFrom<String> for Mode {
+    type Error = String;
+    fn try_from(s: String) -> Result<Self, String> {
+        Ok(match s.as_str() {
+            "auto" => Mode::Auto,
+            "cool" => Mode::Cool,
+            "max" => Mode::Max,
+            _ => match s.strip_suffix('%').and_then(|n| n.parse().ok()) {
+                Some(n @ LEAST..=100) => Mode::Speed(n),
+                _ => return Err(format!("unknown fan mode {s}")),
+            },
+        })
+    }
+}
+impl From<Mode> for String {
+    fn from(m: Mode) -> String {
+        match m {
+            Mode::Auto => "auto".into(),
+            Mode::Cool => "cool".into(),
+            Mode::Max => "max".into(),
+            Mode::Speed(n) => format!("{n}%"),
+        }
+    }
+}
+impl Mode {
+    /// Share of the top speed, before any protection against heat.
+    pub fn share(self) -> f64 {
+        match self {
+            Mode::Auto => 0.0,
+            Mode::Cool => 0.75,
+            Mode::Max => 1.0,
+            Mode::Speed(n) => n as f64 / 100.0,
+        }
+    }
+}
+
+/// The lowest and highest speed the hardware reports for a fan.
+fn limits(smc: &Smc, fan: u32) -> Option<(f64, f64)> {
+    let max = smc.read(key(&format!("F{fan}Mx"))).filter(|m| *m > 0.0)?;
+    Some((smc.read(key(&format!("F{fan}Mn"))).unwrap_or(0.0).clamp(0.0, max), max))
 }
 
 /// True for processes of other users too, which answer "not permitted" instead of "no such process".
@@ -196,15 +246,15 @@ pub fn alive(pid: i32) -> bool {
     pid > 1 && unsafe { libc::kill(pid, 0) == 0 || *libc::__error() == libc::EPERM }
 }
 
-/// Sets every fan to a share of its top speed. Repeated each second, since waking from sleep resets it.
+/// Sets every fan to a share of its top speed, kept within the limits of the hardware. Repeated each second, since waking from sleep resets it.
 pub fn hold(smc: &Smc, share: f64) -> bool {
     (0..smc.fans()).all(|i| {
         let Some(mode) = smc.mode_key(i) else { return false };
         if smc.read(mode) != Some(1.0) && !take(smc, mode) {
             return false;
         }
-        let Some(max) = smc.read(key(&format!("F{i}Mx"))).filter(|m| *m > 0.0) else { return false };
-        smc.write(key(&format!("F{i}Tg")), max * share)
+        let Some((min, max)) = limits(smc, i) else { return false };
+        smc.write(key(&format!("F{i}Tg")), (max * share).clamp(min, max))
     })
 }
 
@@ -240,6 +290,16 @@ pub fn release(smc: &Smc) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn modes_are_read_and_written() {
+        for s in ["auto", "cool", "max", "20%", "60%", "100%"] {
+            assert_eq!(String::from(Mode::try_from(s.to_string()).unwrap()), s);
+        }
+        for s in ["", "off", "60", "19%", "101%", "300%", "-5%", "%"] {
+            assert!(Mode::try_from(s.to_string()).is_err(), "{s}");
+        }
+    }
 
     #[test]
     fn numbers_survive_both_formats() {

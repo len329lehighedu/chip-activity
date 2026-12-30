@@ -30,17 +30,18 @@ App chưa ký bằng chứng chỉ trả phí nên máy sẽ cảnh báo ở l�
 | Mac không có quạt, như MacBook Air | Tự ẩn. Mọi thứ khác vẫn chạy bình thường |
 | Windows, Linux | Chưa hỗ trợ, kể cả khi máy có quạt. Phần này tự ẩn |
 
-Có ba chế độ:
+Có ba chế độ và một thanh kéo:
 
 - **Tự động**: macOS tự quyết định.
 - **Mát**: chạy 75% tốc độ tối đa, tự lên hết cỡ khi vẫn quá nóng.
 - **Tối đa**: chạy hết cỡ, khá ồn.
+- **Thanh kéo**: chọn tốc độ bất kỳ giữa mức thấp nhất và cao nhất mà máy cho phép. Thanh kéo tự ẩn nếu quạt chỉ có một tốc độ.
 
-App đọc tốc độ tối đa mà chính máy khai báo cho từng quạt và không yêu cầu quạt chạy quá mức đó. App cũng không có chế độ nào để làm quạt chậm lại.
+App đọc tốc độ thấp nhất và cao nhất mà chính máy khai báo cho từng quạt và luôn ở trong khoảng đó. Thanh kéo có thể làm quạt chậm hơn mức macOS muốn. Khi các cảm biến CPU đạt trung bình 98°C, quạt tự chạy hết cỡ cho tới khi xuống dưới 92°C.
 
-Chế độ bấm tay sẽ hết khi bạn thoát app. Bấm **Hẹn giờ** để chạy một lần trong một khoảng thời gian, hoặc lặp lại mỗi ngày. Thoát app rồi hẹn giờ vẫn chạy.
+Chế độ hoặc tốc độ chọn tay sẽ hết khi bạn thoát app. Bấm **Hẹn giờ** để chạy một lần trong một khoảng thời gian, hoặc lặp lại mỗi ngày. Thoát app rồi hẹn giờ vẫn chạy.
 
-Lần đầu đổi chế độ, macOS hỏi mật khẩu quản trị để cài một trợ lý chỉnh quạt nhỏ. Sau đó không hỏi lại. Muốn gỡ thì vào **Hẹn giờ** > **Gỡ trợ lý chỉnh quạt**.
+Lần đầu đổi chế độ, macOS hỏi mật khẩu quản trị để cài một trợ lý chỉnh quạt nhỏ. Sau đó không hỏi lại mỗi lần đổi. Bản cập nhật nào có sửa trợ lý này thì hỏi thêm một lần. Muốn gỡ thì vào **Hẹn giờ** > **Gỡ trợ lý chỉnh quạt**.
 
 ## Giấy phép
 

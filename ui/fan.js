@@ -1,21 +1,27 @@
 "use strict";
-/* Temperature, fan speed, the mode switch, and the timer. */
+/* Temperature, fan speed, the mode switch, the speed slider, and the timer. */
+const SPEEDS = ["max", "90%", "cool", "60%", "50%", "40%"], modeName = m => T.fanModes[m] ?? m;
 class Fan {
   constructor(box, say) {
     this.box = box; this.say = say; this.busy = false; this.now = null; this.service = null;
     this.modes = el("div", "modes"); this.modes.setAttribute("role", "group");
     for (const m of ["auto", "cool", "max"]) { const b = el("button"); b.dataset.mode = m; b.onclick = () => this.change({ do: "set", mode: m, minutes: null }, m); this.modes.append(b); }
+    this.slide = el("input"); this.slide.type = "range"; this.slide.max = 100; this.picked = el("output"); this.drag = false;
+    this.slide.oninput = () => { this.drag = true; this.label(); };
+    this.slide.onchange = async () => { const m = `${this.slide.value}%`; await this.change({ do: "set", mode: m, minutes: null }, m); };
+    this.slide.onpointerup = () => setTimeout(() => { this.drag = false; }); // released where it started: no change event
+    this.speed = el("div", "speed"); this.speed.append(this.slide, this.picked);
     this.text = el("p"); this.plan = el("button", "plan"); this.plan.setAttribute("aria-expanded", false); this.plan.onclick = () => this.toggle();
     this.sheet = this.build(); this.sheet.hidden = true;
-    box.append(this.modes, this.text, this.plan, this.sheet);
+    box.append(this.modes, this.speed, this.text, this.plan, this.sheet);
     addEventListener("keydown", e => { if (e.key === "Escape") this.toggle(false); });
     addEventListener("pointerdown", e => { if (!this.box.contains(e.target)) this.toggle(false); });
   }
 
   build() {
     const s = el("div", "sheet"), pick = (list, cls) => { const e = el("select", cls); for (const v of list) { const o = el("option"); o.value = v; e.append(o); } return e; }, time = v => { const i = el("input"); i.type = "time"; i.value = v; return i; };
-    this.f = { onceTitle: el("h4"), onceMode: pick(["max", "cool"]), onceFor: el("span"), once: pick([15, 30, 60, 120, 240, 480]), go: el("button", "go"), daily: el("input"), dailyTitle: el("span"), from: time("22:00"), to: time("07:00"), sep: el("span"), dailyMode: pick(["cool", "max"]), note: el("p", "note"), remove: el("button", "link") };
-    const f = this.f; f.once.value = 60; f.daily.type = "checkbox";
+    this.f = { onceTitle: el("h4"), onceMode: pick(SPEEDS), onceFor: el("span"), once: pick([15, 30, 60, 120, 240, 480]), go: el("button", "go"), daily: el("input"), dailyTitle: el("span"), from: time("22:00"), to: time("07:00"), sep: el("span"), dailyMode: pick(SPEEDS), note: el("p", "note"), remove: el("button", "link") };
+    const f = this.f; f.once.value = 60; f.dailyMode.value = "cool"; f.daily.type = "checkbox";
     f.go.onclick = async () => { if (await this.change({ do: "set", mode: f.onceMode.value, minutes: +f.once.value }, f.onceMode.value)) this.toggle(false); };
     for (const e of [f.daily, f.from, f.to, f.dailyMode]) e.onchange = () => this.saveDaily();
     f.remove.onclick = async () => { try { await invoke("fan_remove"); this.service = null; this.toggle(false); } catch (e) { if (e !== "cancelled") this.say(T.fanNo); } this.poll(); };
@@ -54,12 +60,20 @@ class Fan {
   status() {
     const s = this.service; if (this.busy) return T.fanWait; if (this.mode === "other") return T.fanOther; if (s?.failed) return T.fanNo;
     if (this.mode !== "auto") {
+      if (s.hot) return T.fanHot;
       if (s.by === "schedule") return T.fanDaily(this.clock(s.until));
       return s.until ? T.fanUntil(this.clock(s.until)) : T.fanOpen;
     }
     return s?.schedule?.on ? T.fanNext(this.clock(null, s.schedule.from)) : T.fanTimer;
   }
   clock(t, minutes) { const d = t ? new Date(t * 1000) : new Date(2000, 0, 1, minutes / 60 | 0, minutes % 60); return d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); }
+
+  /* The slider follows the chosen speed, or the real one while macOS decides. */
+  label() {
+    const v = this.slide.value, rpm = Math.round(this.now.rpm_max * v / 1000) * 10;
+    this.picked.textContent = `${v}%`; this.slide.style.setProperty("--at", `${(v - this.slide.min) / (100 - this.slide.min) * 100}%`);
+    this.slide.setAttribute("aria-valuetext", `${v}%, ${rpm.toLocaleString(lang)} rpm`);
+  }
 
   draw() {
     const f = this.now, q = this.f; this.box.hidden = !f; if (!f) return;
@@ -71,16 +85,21 @@ class Fan {
       b.textContent = T.fanModes[b.dataset.mode]; b.title = T.fanTips[b.dataset.mode]; b.disabled = this.busy;
       b.setAttribute("aria-pressed", b.dataset.mode === (this.want ?? this.mode));
     }
+    const m = this.want ?? this.mode, real = f.rpm_max ? rpm / f.rpm_max * 100 : 0;
+    this.slide.min = Math.ceil(f.least * 100); this.slide.disabled = this.busy; this.slide.setAttribute("aria-label", T.fanSpeed); this.speed.title = T.fanSpeedTip;
+    this.speed.hidden = f.least > .95; // a fan with a single speed has nothing to drag
+    if (!this.drag) this.slide.value = m === "max" ? 100 : m === "cool" ? 75 : m.endsWith("%") ? parseInt(m) : Math.round(real);
+    this.speed.classList.toggle("on", this.drag || m.endsWith("%")); this.label();
     this.plan.textContent = this.status(); this.plan.title = T.fanTimer;
     q.onceTitle.textContent = T.onceTitle; q.onceFor.textContent = T.onceFor; q.go.textContent = T.start; q.dailyTitle.textContent = T.dailyTitle; q.sep.textContent = T.to;
-    for (const e of [q.onceMode, q.dailyMode]) for (const o of e.options) o.textContent = T.fanModes[o.value];
+    for (const e of [q.onceMode, q.dailyMode]) for (const o of e.options) o.textContent = modeName(o.value);
     for (const o of q.once.options) o.textContent = o.value < 60 ? T.minutes(o.value) : T.hours(o.value / 60);
     q.note.textContent = this.service ? T.fanNote : T.fanFirst; q.remove.textContent = T.fanRemove; q.remove.hidden = !this.service; q.go.disabled = this.busy;
   }
 
   async change(request, mode) {
     if (this.busy) return false;
-    this.busy = true; this.want = mode; this.draw(); let error = null;
+    this.busy = true; this.want = mode; this.drag = false; this.draw(); let error = null;
     try {
       this.service = await invoke("fan_ask", { request });
       // Newer chips take several seconds to hand the fans over, so wait for the hardware to agree.

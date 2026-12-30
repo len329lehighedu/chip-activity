@@ -3,7 +3,8 @@
 //! The first time a mode is chosen, macOS asks for an administrator password and a copy of this program is
 //! installed as a system service, owned by root. From then on the app talks to it over a local socket.
 //! The service only answers the user who installed it, and understands nothing but fan modes and times.
-//! It has no way to slow the fans below what macOS wants, and gives them back whenever nothing asks for more.
+//! A speed picked by hand can be slower than what macOS would choose, so the service watches the temperature
+//! and goes to full speed when the chip gets too hot. It gives the fans back whenever nothing asks for them.
 
 use crate::fan::{alive, Mode, Smc};
 use serde::{Deserialize, Serialize};
@@ -22,8 +23,9 @@ const PROGRAM: &str = "/Library/PrivilegedHelperTools/dev.coropolis.fan";
 const PLIST: &str = "/Library/LaunchDaemons/dev.coropolis.fan.plist";
 const FOLDER: &str = "/Library/Application Support/Coropolis";
 const SOCKET: &str = "/var/run/dev.coropolis.fan.sock";
-/// Raised only when app and service stop understanding each other, because raising it means another password.
-const PROTOCOL: u32 = 1;
+/// 1: automatic, cool and max. 2: also a speed in percent.
+/// Older services keep working for what they know, because replacing one means another password.
+const PROTOCOL: u32 = 2;
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug)]
 pub struct Schedule {
@@ -90,6 +92,9 @@ pub struct Status {
     until: Option<i64>,
     schedule: Option<Schedule>,
     failed: bool,
+    /// The chip is too hot for the chosen speed, so the fans run at full speed.
+    #[serde(default)]
+    hot: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -98,6 +103,16 @@ pub enum Request {
     Status,
     Set { mode: Mode, minutes: Option<u32> },
     Schedule { schedule: Schedule },
+}
+
+impl Request {
+    /// The oldest service that understands this.
+    fn needs(&self) -> u32 {
+        match self {
+            Request::Set { mode: Mode::Speed(_), .. } | Request::Schedule { schedule: Schedule { mode: Mode::Speed(_), .. } } => 2,
+            _ => 1,
+        }
+    }
 }
 
 impl Plan {
@@ -174,6 +189,7 @@ impl Fans for RealFans {
 #[derive(Default)]
 struct Shared {
     plan: Mutex<(Plan, bool)>, // the plan, and whether the hardware refused it
+    hot: AtomicBool,
     wake: Condvar,
 }
 
@@ -205,7 +221,7 @@ fn serve(socket: &Path, file: &Path, owner: u32, fans: &dyn Fans, stop: &'static
     let Ok(listener) = UnixListener::bind(socket) else { return 4 };
     // Anyone may knock; `answer` checks who is there.
     let _ = std::fs::set_permissions(socket, std::fs::Permissions::from_mode(0o666));
-    let shared = Arc::new(Shared { plan: Mutex::new((plan.clone(), false)), wake: Condvar::new() });
+    let shared = Arc::new(Shared { plan: Mutex::new((plan.clone(), false)), ..Default::default() });
     {
         let shared = shared.clone();
         std::thread::spawn(move || {
@@ -216,7 +232,7 @@ fn serve(socket: &Path, file: &Path, owner: u32, fans: &dyn Fans, stop: &'static
     }
 
     let mut saved = plan;
-    let (mut full, mut refused_at) = (false, None::<i64>);
+    let (mut hot, mut refused_at) = (false, None::<i64>);
     while !stop.load(Ordering::Relaxed) {
         let t = Clock::read();
         let mode = {
@@ -229,6 +245,7 @@ fn serve(socket: &Path, file: &Path, owner: u32, fans: &dyn Fans, stop: &'static
         let waiting = refused_at.is_some_and(|at| t.now - at < 60);
         let mut holding = saved.holding;
         if mode == Mode::Auto {
+            hot = false;
             if holding {
                 fans.release();
                 holding = false;
@@ -240,14 +257,15 @@ fn serve(socket: &Path, file: &Path, owner: u32, fans: &dyn Fans, stop: &'static
                 p.holding = true;
                 save(file, &p);
             }
-            full = mode == Mode::Max || needs_full(fans.mean_temperature(), full);
-            holding = fans.hold(if full { 1.0 } else { 0.75 });
+            hot = mode.share() < 1.0 && needs_full(fans.mean_temperature(), hot);
+            holding = fans.hold(if hot { 1.0 } else { mode.share() });
             shared.plan.lock().unwrap_or_else(|e| e.into_inner()).1 = !holding;
             if !holding {
                 fans.release();
                 refused_at = Some(t.now);
             }
         }
+        shared.hot.store(hot, Ordering::Relaxed);
         let g = shared.plan.lock().unwrap_or_else(|e| e.into_inner());
         let now = Plan { holding, ..g.0.clone() };
         if now != saved {
@@ -264,7 +282,7 @@ fn serve(socket: &Path, file: &Path, owner: u32, fans: &dyn Fans, stop: &'static
     0
 }
 
-/// "Cool" runs the fans at 75%, and goes to full speed when that is not enough.
+/// Any speed below the top gives way to full speed when it is not enough.
 fn needs_full(mean: f64, already: bool) -> bool {
     mean >= if already { 92.0 } else { 98.0 }
 }
@@ -304,7 +322,7 @@ fn answer(mut c: UnixStream, owner: u32, shared: &Shared) {
             g.1 = false;
         }
         let (mode, by, until) = g.0.settle(t, alive);
-        Status { version: PROTOCOL, mode, by: by.into(), until, schedule: g.0.schedule, failed: g.1 }
+        Status { version: PROTOCOL, mode, by: by.into(), until, schedule: g.0.schedule, failed: g.1, hot: mode != Mode::Auto && mode.share() < 1.0 && shared.hot.load(Ordering::Relaxed) }
     };
     if changes {
         shared.wake.notify_all();
@@ -328,21 +346,22 @@ fn ask_at(socket: &Path, r: &Request) -> Option<Status> {
     serde_json::from_str(&line).ok()
 }
 
-/// None while the service is not installed, or is from an incompatible version.
+/// None while the service is not installed, or is from a version this app does not know.
 pub fn ask(r: &Request) -> Option<Status> {
-    ask_at(Path::new(SOCKET), r).filter(|s| s.version == PROTOCOL)
+    ask_at(Path::new(SOCKET), r).filter(|s| (1..=PROTOCOL).contains(&s.version))
 }
 
-/// Sends a request, installing the service first if this is the first time.
+/// Sends a request, first installing the service if it is missing or too old for this request.
 pub fn request(r: Request) -> Result<Status, String> {
-    if ask(&Request::Status).is_none() {
+    let ready = || ask(&Request::Status).is_some_and(|s| s.version >= r.needs());
+    if !ready() {
         as_admin(
             "--fan-install",
-            "Coropolis cần mật khẩu một lần duy nhất để cài trợ lý chỉnh quạt. Những lần sau sẽ không hỏi nữa.",
-            "Coropolis needs your password once, to install its fan helper. It will not ask again.",
+            "Coropolis cần mật khẩu để cài hoặc cập nhật trợ lý chỉnh quạt. Những lần đổi quạt sau sẽ không hỏi nữa.",
+            "Coropolis needs your password to install or update its fan helper. It will not ask each time you change the fans.",
         )?;
         for _ in 0..25 {
-            if ask(&Request::Status).is_some() {
+            if ready() {
                 break;
             }
             std::thread::sleep(Duration::from_millis(200));
@@ -521,6 +540,16 @@ mod tests {
     }
 
     #[test]
+    fn only_a_picked_speed_needs_the_newer_service() {
+        let set = |mode| Request::Set { mode, minutes: None }.needs();
+        assert_eq!((set(Mode::Max), set(Mode::Speed(60))), (1, 2));
+        assert_eq!(Request::Schedule { schedule: Schedule { mode: Mode::Speed(60), ..NIGHT } }.needs(), 2);
+        // What a version 1 service answers.
+        let old: Status = serde_json::from_str(r#"{"version":1,"mode":"max","by":"hand","until":null,"schedule":null,"failed":false}"#).unwrap();
+        assert!(!old.hot && old.mode == Mode::Max);
+    }
+
+    #[test]
     fn root_only() {
         if unsafe { libc::geteuid() } != 0 {
             assert_eq!((run(&["501".into()]), install(&["501".into()]), uninstall()), (1, 1, 1));
@@ -528,10 +557,10 @@ mod tests {
     }
 
     #[derive(Default)]
-    struct FakeFans(Mutex<Vec<String>>);
+    struct FakeFans(Mutex<Vec<String>>, AtomicBool);
     impl Fans for FakeFans {
         fn mean_temperature(&self) -> f64 {
-            80.0
+            if self.1.load(Ordering::Relaxed) { 99.0 } else { 80.0 }
         }
         fn hold(&self, share: f64) -> bool {
             let mut l = self.0.lock().unwrap();
@@ -578,9 +607,18 @@ mod tests {
         c.read_to_string(&mut left).ok();
         assert_eq!(left, "");
         assert_eq!(ask_at(&sock, &Request::Status).unwrap().mode, Mode::Max);
+        // A slow speed is kept while cool, and gives way to full speed when hot.
+        ask_at(&sock, &Request::Set { mode: Mode::Speed(40), minutes: None }).unwrap();
+        wait(&["release", "hold 0.75", "hold 1", "hold 0.4"]);
+        assert!(!ask_at(&sock, &Request::Status).unwrap().hot);
+        fans.1.store(true, Ordering::Relaxed);
+        wait(&["release", "hold 0.75", "hold 1", "hold 0.4", "hold 1"]);
+        std::thread::sleep(Duration::from_millis(200));
+        let s = ask_at(&sock, &Request::Status).unwrap();
+        assert!(s.hot && s.mode == Mode::Speed(40));
         END.store(true, Ordering::Relaxed);
         assert_eq!(t.join().unwrap(), 0);
-        wait(&["release", "hold 0.75", "hold 1", "release"]);
+        wait(&["release", "hold 0.75", "hold 1", "hold 0.4", "hold 1", "release"]);
         std::fs::remove_dir_all(dir).ok();
     }
 }
