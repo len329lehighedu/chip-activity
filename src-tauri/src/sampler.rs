@@ -522,4 +522,54 @@ mod tests {
         assert!(look(&mut s).is_none());
         std::fs::remove_file(file).ok();
     }
+
+    /// Pauses a training run with a pool of workers. It has to stand still, then finish with every result.
+    #[cfg(unix)]
+    #[test]
+    fn a_paused_pool_loses_nothing() {
+        let stem = std::env::temp_dir().join(format!("chip_activity_pool_{}", std::process::id()));
+        let (file, out) = (stem.with_extension("py"), stem.with_extension("txt"));
+        let code = r#"
+import sys, multiprocessing as mp
+def job(a):
+    for i in range(1500000): a = (a * 31 + i) % 1000003
+    return a
+if __name__ == "__main__":
+    out, last = open(sys.argv[1], "w"), 1
+    with mp.get_context("spawn").Pool(2) as p:
+        for k in range(60):
+            last = sum(p.map(job, [last, last + 1]))
+            print(last, file=out, flush=True)
+"#;
+        std::fs::write(&file, code).unwrap();
+        let mut child = std::process::Command::new("python3").arg(&file).arg(&out).spawn().unwrap();
+        let rows = || std::fs::read_to_string(&out).unwrap_or_default().lines().count();
+        let wait = |ms| std::thread::sleep(std::time::Duration::from_millis(ms));
+        let (id, mut s) = (format!("py:{}", file.to_string_lossy()), Sampler::new());
+        for _ in 0..200 {
+            if rows() > 2 {
+                break;
+            }
+            wait(100);
+        }
+        s.sample();
+        let paused = s.act(&id, "pause");
+        wait(300);
+        let before = rows();
+        wait(1500);
+        let state = s.sample().groups.into_iter().find(|g| g.id == id).map(|g| (g.paused, g.count));
+        let after = rows();
+        let resumed = s.act(&id, "resume"); // before any assertion, so that nothing is left stopped
+        let done = child.wait().unwrap().success();
+        assert_eq!((paused, resumed), (Ok(()), Ok(())));
+        assert!(before > 2 && before < 60 && before == after, "{before} {after}");
+        assert!(state.is_some_and(|(paused, n)| paused && n >= 3), "{state:?}");
+        let job = |a: u64| (0..1_500_000).fold(a, |x, i| (x * 31 + i) % 1_000_003);
+        let mut last = 1;
+        let want: String = (0..60).map(|_| { last = job(last) + job(last + 1); format!("{last}\n") }).collect();
+        assert!(done && std::fs::read_to_string(&out).unwrap() == want);
+        for f in [file, out] {
+            std::fs::remove_file(f).ok();
+        }
+    }
 }

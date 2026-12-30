@@ -51,6 +51,8 @@ Drag to look around, scroll to move closer, and double-click to go back. Click a
 
 Chip Activity groups all the worker processes of a Python script into one entry. It shows how much of a core each worker gets. If the workers are short of CPU because every core is taken, it names the app competing hardest and offers to make it give way.
 
+**Pause training** (in the list, or by clicking its towers) stops every worker at once and frees the CPU. The run stays in memory and **Continue training** picks up exactly where it stopped. It does not survive a restart, and closing the terminal that started the run may end it. For those cases your script needs its own checkpoints. Pausing is not available on Windows.
+
 A script counts as training when its path contains a word such as `train`, `rl`, `ppo`, `sac`, `dqn` or `gym`. The pattern is in [`sampler.rs`](src-tauri/src/sampler.rs).
 
 ## Fans

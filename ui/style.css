@@ -101,6 +101,7 @@ input::placeholder{color:var(--dim)}
 .row{display:flex;gap:7px;flex-wrap:wrap}
 .row button,#training .go{border:0;background:var(--face2);border-radius:8px;padding:5px 12px;font-weight:600}
 .row button:hover{filter:brightness(.95)}
+#training .hold{margin:10px 8px 0 0;border:0;border-radius:8px;padding:5px 12px;font-weight:600;background:var(--line);color:var(--text)}
 #training .go{margin-top:10px;background:var(--on);color:var(--onText);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row button.danger{color:var(--accent)}
 

@@ -27,6 +27,12 @@ App chưa ký bằng chứng chỉ trả phí nên máy sẽ cảnh báo ở l�
 3. Bấm **Hiện danh sách** để xem và tìm tất cả các app.
 4. Đổi nền và ngôn ngữ ở góc dưới bên trái.
 
+## Tạm dừng training
+
+Bấm **Tạm dừng training** trong danh sách, hoặc bấm vào cụm tháp cam rồi chọn **Tạm dừng**. Mọi worker dừng ngay và trả lại CPU. Training vẫn nằm trong RAM, bấm **Chạy tiếp training** là chạy tiếp từ đúng chỗ đó, không mất gì.
+
+Cách này không giữ được training qua lần khởi động lại máy, và đóng Terminal đang chạy nó có thể làm nó dừng hẳn. Muốn an toàn trong các trường hợp đó, script phải tự lưu checkpoint. Windows chưa có tính năng này.
+
 ## Chỉnh quạt
 
 Bấm vào quạt trong hình để mở bảng chỉnh. Quạt quay theo quạt thật, vành quạt đổi từ xanh sang đỏ khi chip nóng lên.

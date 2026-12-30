@@ -59,10 +59,11 @@ function training() {
   }
   const load = snap.cores.reduce((a, c) => a + c.load, 0) / snap.cores.length;
   // Training that is only waiting for a core is the one case where another app can be told to give way.
-  const starved = n && mean < .85 && load > .88, rival = starved && [...snap.groups].filter(o => o.controllable && !o.yielding && o.kind !== "training" && o.cpu > .3).sort(byMetric("cpu"))[0];
+  const starved = !g.paused && n && mean < .85 && load > .88, rival = starved && [...snap.groups].filter(o => o.controllable && !o.yielding && o.kind !== "training" && o.cpu > .3).sort(byMetric("cpu"))[0];
   let say = g.paused ? T.pausedTraining : !n ? T.waiting : mean >= .85 ? T.full : starved ? T.starved(pct(mean)) : T.slack(pct(mean));
   if (rival) say += " " + T.rival(nameOf(rival), num(rival.cpu));
   box.append(el("p", "say", say));
+  if (os.can_pause && g.controllable) { const b = el("button", g.paused ? "go" : "hold", g.paused ? T.resumeTraining : T.pauseTraining); b.title = T.pauseTip; b.onclick = () => act(g, g.paused ? "resume" : "pause"); box.append(b); }
   if (rival) { const b = el("button", "go", T.giveWay(nameOf(rival))); b.title = T.yieldTip; b.onclick = () => act(rival, "yield"); box.append(b); }
 }
 
@@ -118,7 +119,7 @@ function card() {
       const row = el("div", "row"), add = (a, cls, tip) => { const b = el("button", cls, T[a]); if (tip) b.title = tip; b.onclick = () => act(snap.groups.find(x => x.id === g.id) ?? g, a); row.append(b); };
       if (!g.yielding) add("yield", "", T.yieldTip); else if (os.yield_reversible) add("restore");
       // Freezing a windowed app only makes it look crashed, so pausing is for scripts.
-      if (os.can_pause && (g.kind === "script" || g.kind === "training" || g.paused)) add(g.paused ? "resume" : "pause");
+      if (os.can_pause && (g.kind === "script" || g.kind === "training" || g.paused)) add(g.paused ? "resume" : "pause", "", T.pauseTip);
       add("quit", "danger"); box.append(row);
     }
   }
@@ -152,7 +153,7 @@ function render(force) {
   document.querySelectorAll("[data-m][aria-pressed],.tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === metric));
   gauges(); if (!$("#panel").hidden) { training(); list(force); }
   city.picked = picked;
-  city.update(snap, { text: lang, name: nameOf, short: g => g.id === "sys:" ? T.systemShort : g.id === "sys:other" ? T.kernelShort : nameOf(g), p: T.pcores, e: T.ecores, c: T.allCores, fan: T.fan, free: T.free(mem(Math.max(0, snap.mem_total - snap.mem_used))), core: (i, c) => T.oneCore(i + 1, c.performance, pct(c.load)) });
+  city.update(snap, { text: lang, name: nameOf, short: g => g.id === "sys:" ? T.systemShort : g.id === "sys:other" ? T.kernelShort : nameOf(g), p: T.pcores, e: T.ecores, c: T.allCores, fan: T.fan, free: T.free(mem(Math.max(0, snap.mem_total - snap.mem_used))), paused: T.paused, core: (i, c) => T.oneCore(i + 1, c.performance, pct(c.load)) });
   card();
   if (force && picked) document.querySelector("#list .on")?.scrollIntoView({ block: "nearest" });
 }

@@ -363,7 +363,7 @@ class Chip {
     const say = (e, name, v, title = name) => { const key = name + v; if (e.key !== key) { e.key = key; e.firstChild.textContent = name; e.title = title; e.lastChild.textContent = v; e.wide = e.offsetWidth; } };
     if (this.fans.length) { const e = tag("fan"), f = this.fan, rpm = Math.round(f.rpm.reduce((a, b) => a + b, 0) / f.rpm.length / 10) * 10; say(e, `${rpm.toLocaleString(lang)} rpm`, f.hot == null ? "" : `${Math.round(f.hot)}°C`, this.label.fan); put(e, r.project([18.5, 0, this.fans[0].z + 5.6]), e.wide); }
     for (const a of [...this.apps].sort((p, q) => (q.id === this.picked) - (p.id === this.picked) || q.g.cpu - p.g.cpu)) {
-      const e = tag(a.id); say(e, this.label.short(a.g), num(a.g.cpu), this.label.name(a.g)); put(e, r.project([a.x, 0, a.z + a.d / 2 + (a.yard ? 2.3 : Math.min(2, a.w * .2)) * 1.05 + .2]), e.wide);
+      const e = tag(a.id); say(e, this.label.short(a.g), a.g.paused ? this.label.paused : num(a.g.cpu), this.label.name(a.g)); put(e, r.project([a.x, 0, a.z + a.d / 2 + (a.yard ? 2.3 : Math.min(2, a.w * .2)) * 1.05 + .2]), e.wide);
     }
   }
   /* The view flies to the picked app, so its card keeps to the corner. */
