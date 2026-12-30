@@ -48,7 +48,7 @@ fn icon(path: String) -> Option<String> {
     platform_icon(&path)
 }
 
-/// Temperature and fan speed, or None where Coropolis cannot read them.
+/// Temperature and fan speed, or None where the app cannot read them.
 #[tauri::command(async)]
 fn fan_read() -> Option<serde_json::Value> {
     #[cfg(target_os = "macos")]
@@ -119,7 +119,7 @@ fn main() {
             _ => {}
         }
     }
-    // `coropolis --dump` prints one sample as JSON, for checking numbers without the window.
+    // `chip-activity --dump` prints one sample as JSON, for checking numbers without the window.
     if std::env::args().any(|a| a == "--dump") {
         let mut s = Sampler::new();
         s.sample();
@@ -135,5 +135,5 @@ fn main() {
         .manage(Mutex::new(Sampler::new()))
         .invoke_handler(tauri::generate_handler![info, snapshot, act, icon, fan_read, fan_ask, fan_remove])
         .run(tauri::generate_context!())
-        .expect("failed to start Coropolis");
+        .expect("failed to start Chip Activity");
 }

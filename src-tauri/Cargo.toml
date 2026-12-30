@@ -1,7 +1,7 @@
 [package]
-name = "coropolis"
-version = "0.2.0"
-description = "A living activity monitor: your computer as a small city"
+name = "chip-activity"
+version = "0.3.0"
+description = "A living activity monitor: your computer as a city inside its own chip"
 edition = "2021"
 license = "MIT"
 

@@ -19,10 +19,19 @@ const age = t => {
 const byMetric = m => (a, b) => b[m] - a[m] || b.mem - a.mem;
 const cpuOf = s => s.cores.reduce((a, c) => a + c.load, 0) / s.cores.length;
 
+/* Apps without an icon of their own get an empty tile from the system. A letter says more. */
+function blank(img) {
+  const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d"); x.drawImage(img, 0, 0, 16, 16);
+  const d = x.getImageData(4, 4, 8, 8).data; let spread = 0;
+  for (let k = 0; k < 3; k++) { let lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i + 3] ? d[i + k] : 255; lo = Math.min(lo, v); hi = Math.max(hi, v); } spread = Math.max(spread, hi - lo); }
+  return spread < 24;
+}
+
 function loadIcons(view, groups) {
   for (const g of [...groups].sort(byMetric("mem"))) {
     if (!g.icon || view.icons.has(g.icon)) continue;
     view.icons.set(g.icon, null);
-    invoke("icon", { path: g.icon }).then(src => { if (!src) return; const i = new Image(); i.onload = () => view.icons.set(g.icon, i); i.src = src; }).catch(() => {});
+    // Icons are drawn into a texture, so they have to be decoded first.
+    invoke("icon", { path: g.icon }).then(src => { if (!src) return; const i = new Image(); i.src = src; i.decode().then(() => { if (!blank(i)) view.icons.set(g.icon, i); }, () => {}); }).catch(() => {});
   }
 }

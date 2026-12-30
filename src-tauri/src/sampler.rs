@@ -475,7 +475,7 @@ mod tests {
     /// Drives every action against a throwaway Python process.
     #[test]
     fn actions_reach_the_right_process() {
-        let file = std::env::temp_dir().join(format!("coropolis_probe_{}.py", std::process::id()));
+        let file = std::env::temp_dir().join(format!("chip_activity_probe_{}.py", std::process::id()));
         std::fs::write(&file, "while True: pass").unwrap();
         let python = if cfg!(windows) { "python" } else { "python3" };
         // Killed on drop, so a failed assertion leaves nothing running.

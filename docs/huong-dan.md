@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng Coropolis
+# Hướng dẫn sử dụng Chip Activity
 
 [English](../README.md)
 
@@ -17,12 +17,19 @@ App chưa ký bằng chứng chỉ trả phí nên máy sẽ cảnh báo ở l�
 
 ## Dùng hằng ngày
 
-1. Mở app. Mỗi khu phố là một app đang chạy. Nhà càng cao, càng nhiều cửa sổ sáng thì app càng tốn CPU. Đất càng rộng thì càng tốn RAM.
+1. Mở app. Bạn đang nhìn vào bên trong con chip:
+   - Bên trái là các core CPU: cam là hiệu năng, xanh lá là tiết kiệm. Càng sáng càng bận.
+   - Phía sau là RAM: khối sáng xanh dương là đang dùng, khối tối là còn trống.
+   - Bên phải là GPU, màu vàng.
+   - Ở giữa, mỗi khu phố có logo là một app. Càng nhiều nhà càng tốn RAM, nhà càng cao và sáng càng tốn CPU, viền vàng là đang dùng GPU.
+   - Kéo để nhìn quanh, cuộn để tiến vào, bấm đúp để về chỗ cũ.
 2. Bấm vào một khu phố để xem số liệu, **Giảm ưu tiên**, **Tạm dừng** hoặc **Thoát** app đó. Windows không có Tạm dừng.
 3. Bấm **Hiện danh sách** để xem và tìm tất cả các app.
 4. Đổi nền và ngôn ngữ ở góc dưới bên trái.
 
 ## Chỉnh quạt
+
+Bấm vào quạt trong hình để mở bảng chỉnh. Quạt quay theo quạt thật, vành quạt đổi từ xanh sang đỏ khi chip nóng lên.
 
 | Máy | Phần quạt trong app |
 |---|---|

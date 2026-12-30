@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+// The app used to be called Coropolis. These names stay, so an installed service keeps working without another password.
 const LABEL: &str = "dev.coropolis.fan";
 const PROGRAM: &str = "/Library/PrivilegedHelperTools/dev.coropolis.fan";
 const PLIST: &str = "/Library/LaunchDaemons/dev.coropolis.fan.plist";
@@ -357,8 +358,8 @@ pub fn request(r: Request) -> Result<Status, String> {
     if !ready() {
         as_admin(
             "--fan-install",
-            "Coropolis cần mật khẩu để cài hoặc cập nhật trợ lý chỉnh quạt. Những lần đổi quạt sau sẽ không hỏi nữa.",
-            "Coropolis needs your password to install or update its fan helper. It will not ask each time you change the fans.",
+            "Chip Activity cần mật khẩu để cài hoặc cập nhật trợ lý chỉnh quạt. Những lần đổi quạt sau sẽ không hỏi nữa.",
+            "Chip Activity needs your password to install or update its fan helper. It will not ask each time you change the fans.",
         )?;
         for _ in 0..25 {
             if ready() {
@@ -373,8 +374,8 @@ pub fn request(r: Request) -> Result<Status, String> {
 pub fn remove() -> Result<(), String> {
     as_admin(
         "--fan-uninstall",
-        "Coropolis sẽ gỡ trợ lý chỉnh quạt và trả quạt về cho macOS.",
-        "Coropolis will remove its fan helper and return the fans to macOS.",
+        "Chip Activity sẽ gỡ trợ lý chỉnh quạt và trả quạt về cho macOS.",
+        "Chip Activity will remove its fan helper and return the fans to macOS.",
     )
 }
 

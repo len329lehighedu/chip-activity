@@ -1,8 +1,7 @@
 :root{font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
 /* ink: text on the sky. The rest are the panels and controls laid over it. */
 body{--ink:#12303A;--ink2:#2F5360;--face:#FFFFFF;--face2:#EDF2F2;--line:#D3DEDF;--text:#17282B;--dim:#54676B;--on:#17333D;--onText:#fff;--accent:#C2491F;--bar:#EE7A3A;--heat:#B3361A;--sky:#A9D5EA}
-body[data-theme=night]{--ink:#EEF5F2;--ink2:#B5C7C5;--face:#1B2A30;--face2:#263940;--line:#34484F;--text:#EDF3F1;--dim:#A3B5B6;--on:#F5B867;--onText:#17282B;--accent:#FFB169;--bar:#F08A45;--heat:#FF9470;--sky:#101B20}
-body[data-theme=plan]{--ink:#fff;--ink2:#D5E8F5;--face:#F6FAFC;--face2:#E3EEF5;--line:#C5D9E6;--text:#143A57;--dim:#486A82;--on:#0F3A5C;--onText:#fff;--accent:#B5431B;--bar:#E8743A;--heat:#FFC9A6;--sky:#1F5D91}
+body[data-theme=night]{--ink:#EEF5F2;--ink2:#B5C7C5;--face:#19241F;--face2:#2A3833;--line:#3C4D47;--text:#F1F2EB;--dim:#AEBBB3;--on:#F5B867;--onText:#17282B;--accent:#FFB169;--bar:#F08A45;--heat:#FF9470;--sky:#101A1B}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -112,8 +111,37 @@ dialog .row button.danger{background:#C2401B;color:#fff}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#17282B;color:#fff;padding:8px 15px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
 
+/* The 3D view: readings stand on the parts they describe, and the fan controls open from the fans. */
+#tags{display:none}
+[data-view=chip] #city>canvas{cursor:grab;touch-action:none}
+[data-view=chip] #city>canvas:active{cursor:grabbing}
+[data-view=chip] #tags{display:block;position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;left:0;top:0;pointer-events:auto;visibility:hidden;display:flex;gap:6px;align-items:baseline;border:0;border-radius:8px;padding:3px 9px;background:var(--face);color:var(--text);white-space:nowrap;font-size:13px;font-weight:600}
+.tag span{max-width:128px;overflow:hidden;text-overflow:ellipsis}
+.tag b{font-variant-numeric:tabular-nums;color:var(--accent)}
+.tag.on{outline:2px solid var(--on)}
+[data-view=chip] #gauges{inset:0;display:block}
+[data-view=chip] .gauge{position:absolute;left:0;top:0;grid-template-columns:auto 1fr auto;padding:7px 12px 8px;border-radius:11px;background:var(--face);color:var(--text)}
+[data-view=chip] .gauge .big{font-size:27px}
+[data-view=chip] .gauge h2{font-size:15px}
+[data-view=chip] .gauge canvas{width:58px;height:22px}
+[data-view=chip] .gauge .note{color:var(--dim);font-size:13px;max-width:228px}
+[data-view=chip] .gauge.alert .note{color:var(--heat)}
+[data-view=chip] #legend{display:none}
+[data-view=chip] #corner{top:auto;bottom:14px;color:var(--text)}
+[data-view=chip] #fan{display:none}
+[data-view=chip] #fan.open:not([hidden]){display:grid;justify-items:stretch;gap:10px;width:min(340px,calc(100cqw - 28px));padding:14px 16px;border-radius:13px;background:var(--face);box-shadow:0 10px 34px #0a1e2640;order:-1}
+[data-view=chip] .fan>p b{font-size:22px}
+[data-view=chip] .fan>p span{color:var(--dim)}
+[data-view=chip] .fan .modes,[data-view=chip] .fan .speed{background:var(--face2)}
+[data-view=chip] .fan .modes button{flex:1}
+[data-view=chip] .fan .modes button:not([aria-pressed=true]):hover{background:var(--line)}
+[data-view=chip] .fan .speed input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--on) var(--at),var(--line) var(--at))}
+[data-view=chip] .fan .plan{justify-self:start;color:var(--text)}
+[data-view=chip] .sheet{position:static;width:auto;padding:12px 0 0;border-radius:0;box-shadow:none;border-top:1px solid var(--line)}
+
 @media (max-width:900px){#panel{width:310px}}
 @container (max-width:900px){#legend{display:none}}
-@container (max-width:640px){.gauge canvas{display:none}}
+@container (max-width:760px){.gauge canvas,[data-view=chip] .gauge .note{display:none}}
 @media (max-width:700px){#panel{position:absolute;inset:0 0 0 auto;z-index:2}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

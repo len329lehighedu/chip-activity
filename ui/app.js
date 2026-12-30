@@ -5,7 +5,11 @@ let history = [], order = [], overList = false;
 const SPAN = 120_000;
 
 const fan = new Fan($("#fan"), toast);
-const city = new City($("#city"), id => { picked = id; render(true); });
+// Machines without a working 3D graphics chip get the flat city instead.
+let flat = !Chip.works(), city; const onPick = id => { picked = id; render(true); };
+try { if (!flat) city = new Chip($("#city"), onPick); } catch (e) { console.error(e); flat = true; const c = $("#city>canvas"); c.replaceWith(c.cloneNode()); $("#tags")?.remove(); }
+if (flat) city = new City($("#city"), onPick);
+document.body.dataset.view = flat ? "flat" : "chip";
 
 function setLang(l) {
   useLang(l);
@@ -100,6 +104,8 @@ function face(g) {
 
 /* Details and actions for the picked app, placed beside its district. */
 function card() {
+  $("#fan").classList.toggle("open", picked === "fan");
+  if (picked === "fan" && !flat && fan.now) { $("#card").hidden = true; return; }
   const box = $("#card"), rest = picked === "rest", g = rest ? city.apps.find(a => a.id === "rest")?.g : snap.groups.find(g => g.id === picked);
   if (!g) { picked = null; box.hidden = true; return; }
   const key = [picked, lang, g.controllable, g.paused, g.yielding, !!city.icons.get(g.icon)?.width].join();
@@ -146,7 +152,7 @@ function render(force) {
   document.querySelectorAll("[data-m][aria-pressed],.tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === metric));
   gauges(); if (!$("#panel").hidden) { training(); list(force); }
   city.picked = picked;
-  city.update(snap, { text: lang, name: nameOf, p: T.pcores, e: T.ecores, c: T.allCores, free: T.free(mem(Math.max(0, snap.mem_total - snap.mem_used))), core: (i, c) => T.oneCore(i + 1, c.performance, pct(c.load)) });
+  city.update(snap, { text: lang, name: nameOf, short: g => g.id === "sys:" ? T.systemShort : g.id === "sys:other" ? T.kernelShort : nameOf(g), p: T.pcores, e: T.ecores, c: T.allCores, fan: T.fan, free: T.free(mem(Math.max(0, snap.mem_total - snap.mem_used))), core: (i, c) => T.oneCore(i + 1, c.performance, pct(c.load)) });
   card();
   if (force && picked) document.querySelector("#list .on")?.scrollIntoView({ block: "nearest" });
 }
@@ -160,7 +166,7 @@ async function poll() {
     history.push({ t: now, v: [cpu, snap.mem_used / snap.mem_total, snap.gpu ?? 0] });
     history = history.filter(p => now - p.t <= SPAN);
     loadIcons(city, snap.groups); render(false); await fan.poll();
-    city.rpm = fan.now?.rpm.length ? fan.now.rpm.reduce((a, b) => a + b, 0) / fan.now.rpm.length : 0;
+    if (!flat) city.setFan(fan.now); else city.rpm = fan.now?.rpm.length ? fan.now.rpm.reduce((a, b) => a + b, 0) / fan.now.rpm.length : 0;
   } catch (e) { console.error(e); toast(T.noRead); } finally { polling = false; }
 }
 async function run() { await poll(); setTimeout(run, document.hidden ? 8000 : 2000); }
@@ -169,10 +175,10 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { metri
 $("#find").oninput = () => render(true);
 const chooseLang = () => { $("#lang").value = localStorage.lang || "auto"; setLang(currentLang(os.locale)); };
 $("#lang").onchange = e => { if (e.target.value === "auto") delete localStorage.lang; else localStorage.lang = e.target.value; chooseLang(); };
-function useTheme(name) { document.body.dataset.theme = localStorage.theme = $("#theme").value = name; city.theme(name); if (snap) render(false); }
+function useTheme(name) { document.body.dataset.theme = localStorage.look = $("#theme").value = name; city.theme(name); if (snap) render(false); }
 $("#theme").onchange = e => useTheme(e.target.value);
 $("#open").onclick = () => { $("#panel").hidden = !$("#panel").hidden; localStorage.list = $("#panel").hidden ? "" : "open"; $("#open").textContent = $("#panel").hidden ? T.list : T.hideList; requestAnimationFrame(() => render(true)); };
 $("#list").onpointerenter = () => overList = true; $("#list").onpointerleave = () => overList = false;
 addEventListener("keydown", e => { if (e.key === "Escape" && picked && !$("#ask").open) { picked = null; render(false); } });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
-invoke("info").then(i => { os = i; $("#panel").hidden = !localStorage.list; useTheme(THEMES[localStorage.theme] ? localStorage.theme : "day"); chooseLang(); run(); });
+invoke("info").then(i => { os = i; $("#panel").hidden = !localStorage.list; useTheme(localStorage.look === "day" ? "day" : "night"); chooseLang(); run(); });

@@ -13,7 +13,7 @@ class Fan {
     this.speed = el("div", "speed"); this.speed.append(this.slide, this.picked);
     this.text = el("p"); this.plan = el("button", "plan"); this.plan.setAttribute("aria-expanded", false); this.plan.onclick = () => this.toggle();
     this.sheet = this.build(); this.sheet.hidden = true;
-    box.append(this.modes, this.speed, this.text, this.plan, this.sheet);
+    box.append(this.text, this.modes, this.speed, this.plan, this.sheet);
     addEventListener("keydown", e => { if (e.key === "Escape") this.toggle(false); });
     addEventListener("pointerdown", e => { if (!this.box.contains(e.target)) this.toggle(false); });
   }

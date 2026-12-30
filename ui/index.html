@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coropolis</title>
+<title>Chip Activity</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-theme="day">
+<body data-theme="night">
 <main id="city">
   <canvas aria-hidden="true"></canvas>
   <header id="gauges" data-keep>
@@ -18,7 +18,7 @@
     <button id="open" aria-controls="panel"></button>
     <div class="fan" id="fan" hidden></div>
   </div>
-  <div id="prefs" data-keep><select id="theme"><option value="day"></option><option value="night"></option><option value="plan"></option></select><select id="lang"><option value="auto"></option><option value="en" lang="en">English</option><option value="vi" lang="vi">Tiếng Việt</option></select></div>
+  <div id="prefs" data-keep><select id="theme"><option value="night"></option><option value="day"></option></select><select id="lang"><option value="auto"></option><option value="en" lang="en">English</option><option value="vi" lang="vi">Tiếng Việt</option></select></div>
   <p id="legend"></p>
   <div id="tip" hidden></div>
   <section id="card" hidden></section>
@@ -40,6 +40,7 @@
 <script src="common.js"></script>
 <script src="fan.js"></script>
 <script src="city.js"></script>
+<script src="chip.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

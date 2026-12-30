@@ -1,5 +1,6 @@
 "use strict";
-/* The city. Everything that is built or moves is a reading:
+/* The flat city, drawn without 3D for machines that need it. chip.js is what most people see. 
+   Everything that is built or moves is a reading:
    built land = RAM in use, parks = free RAM, height and lit windows = CPU, glow = GPU,
    chimneys = training workers, tanks on the quay and traffic = CPU cores, wind turbines = fans. */
 
@@ -28,13 +29,6 @@ const THEMES = {
     grass: ["#274B3A", "#2D5541", "#3F6B50"], water: "#2F5364", path: "#5B6A5D", trees: [["#1F4A3A", "#347050"], ["#1B4038", "#2D6350"], ["#5B3A48", "#8C5868"], ["#38552F", "#5C7E44"]],
     glow: [70, 240, 220], add: true, lamp: .6, glass: "#3F545A", ink: "#E9F1EE", mast: "#C9D8D6", smoke: [150, 170, 172], sign: .35, shadow: .5,
   },
-  plan: {
-    sky: ["#1F5D91", "#1F5D91", "#1F5D91"], cloud: null, stars: 0, grid: "rgba(255,255,255,.13)",
-    left: [[20, 62, 100], .5], right: [[70, 120, 160], .62], top: [[240, 248, 252], .5], edge: [255, 255, 255], window: [255, 255, 255], far: [31, 93, 145], pale: [240, 248, 252], deep: [24, 66, 106],
-    quay: "#2C6EA5", quayIn: "#28679C", wallL: "#174A76", wallR: "#1C5484", earthL: "#174A76", earthR: "#1C5484", road: "#1A4F7E", line: "rgba(255,255,255,.42)", rim: "#FFFFFF",
-    grass: ["#3A7FB5", "#4288BE", "#9CC9E6"], water: "#8CC4E8", path: "#BFE0F3", trees: [["#5B9CCB", "#A9D3EC"], ["#4B8FC1", "#93C5E4"], ["#5B9CCB", "#C4E2F3"], ["#4B8FC1", "#A9D3EC"]],
-    glow: [120, 255, 240], add: true, lamp: 0, glass: "#6BA3CC", ink: "#FFFFFF", mast: "#FFFFFF", smoke: [230, 243, 251], sign: .4, shadow: .3,
-  },
 };
 
 const CUTS = [
@@ -59,7 +53,7 @@ class City {
     this.cv.addEventListener("pointerleave", () => { this.mouse = null; this.setHover(null); });
     this.cv.addEventListener("click", e => { const o = this.pick(...at(e)); onPick(o?.id && o.id !== this.picked ? o.id : null); });
     new ResizeObserver(() => this.layout()).observe(root);
-    // Drawing is most of what Coropolis costs, so it slows down when you are working in another window.
+    // Drawing is most of what Chip Activity costs, so it slows down when you are working in another window.
     const loop = now => { setTimeout(() => requestAnimationFrame(loop), this.calm ? 400 : document.hasFocus() ? 42 : 117); this.frame(now); };
     requestAnimationFrame(loop);
   }
