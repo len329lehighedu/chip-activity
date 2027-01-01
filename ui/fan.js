@@ -5,10 +5,10 @@ class Fan {
   constructor(box, say) {
     this.box = box; this.say = say; this.busy = false; this.now = null; this.service = null;
     this.modes = el("div", "modes"); this.modes.setAttribute("role", "group");
-    for (const m of ["auto", "cool", "max"]) { const b = el("button"); b.dataset.mode = m; b.onclick = () => this.change({ do: "set", mode: m, minutes: null }, m); this.modes.append(b); }
+    for (const m of ["auto", "cool", "max"]) { const b = el("button"); b.dataset.mode = m; b.onclick = () => this.change({ do: "set", mode: m, minutes: null, keep: true }, m); this.modes.append(b); }
     this.slide = el("input"); this.slide.type = "range"; this.slide.max = 100; this.picked = el("output"); this.drag = false;
     this.slide.oninput = () => { this.drag = true; this.label(); };
-    this.slide.onchange = async () => { const m = `${this.slide.value}%`; await this.change({ do: "set", mode: m, minutes: null }, m); };
+    this.slide.onchange = async () => { const m = `${this.slide.value}%`; await this.change({ do: "set", mode: m, minutes: null, keep: true }, m); };
     this.slide.onpointerup = () => setTimeout(() => { this.drag = false; }); // released where it started: no change event
     this.speed = el("div", "speed"); this.speed.append(this.slide, this.picked);
     this.text = el("p"); this.plan = el("button", "plan"); this.plan.setAttribute("aria-expanded", false); this.plan.onclick = () => this.toggle();
@@ -62,7 +62,7 @@ class Fan {
     if (this.mode !== "auto") {
       if (s.hot) return T.fanHot;
       if (s.by === "schedule") return T.fanDaily(this.clock(s.until));
-      return s.until ? T.fanUntil(this.clock(s.until)) : T.fanOpen;
+      return s.until ? T.fanUntil(this.clock(s.until)) : s.by === "base" ? T.fanKept : T.fanOpen;
     }
     return s?.schedule?.on ? T.fanNext(this.clock(null, s.schedule.from)) : T.fanTimer;
   }

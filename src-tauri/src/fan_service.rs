@@ -24,9 +24,9 @@ const PROGRAM: &str = "/Library/PrivilegedHelperTools/dev.coropolis.fan";
 const PLIST: &str = "/Library/LaunchDaemons/dev.coropolis.fan.plist";
 const FOLDER: &str = "/Library/Application Support/Coropolis";
 const SOCKET: &str = "/var/run/dev.coropolis.fan.sock";
-/// 1: automatic, cool and max. 2: also a speed in percent.
+/// 1: automatic, cool and max. 2: also a speed in percent. 3: also a mode that stays when the app quits.
 /// Older services keep working for what they know, because replacing one means another password.
-const PROTOCOL: u32 = 2;
+const PROTOCOL: u32 = 3;
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug)]
 pub struct Schedule {
@@ -61,6 +61,10 @@ struct Hold {
 struct Plan {
     schedule: Option<Schedule>,
     hold: Option<Hold>,
+    /// The mode for the whole computer. It stays when the app quits and after a restart, until it is changed.
+    /// A timer and the daily window go first.
+    #[serde(default)]
+    base: Option<Mode>,
     /// Set while the fans are in manual mode, so a restarted service knows to give them back.
     #[serde(default)]
     holding: bool,
@@ -88,7 +92,7 @@ impl Clock {
 pub struct Status {
     version: u32,
     mode: Mode,
-    /// "hand", "schedule" or "none".
+    /// "hand", "schedule", "base" or "none".
     by: String,
     until: Option<i64>,
     schedule: Option<Schedule>,
@@ -102,7 +106,12 @@ pub struct Status {
 #[serde(tag = "do", rename_all = "lowercase")]
 pub enum Request {
     Status,
-    Set { mode: Mode, minutes: Option<u32> },
+    Set {
+        mode: Mode,
+        minutes: Option<u32>,
+        #[serde(default)]
+        keep: bool,
+    },
     Schedule { schedule: Schedule },
 }
 
@@ -110,6 +119,7 @@ impl Request {
     /// The oldest service that understands this.
     fn needs(&self) -> u32 {
         match self {
+            Request::Set { keep: true, .. } => 3,
             Request::Set { mode: Mode::Speed(_), .. } | Request::Schedule { schedule: Schedule { mode: Mode::Speed(_), .. } } => 2,
             _ => 1,
         }
@@ -127,27 +137,35 @@ impl Plan {
         }
         match self.schedule.filter(|s| s.covers(t.minute)) {
             Some(s) => (s.mode, "schedule", Some(t.now - t.now.rem_euclid(60) + s.minutes_left(t.minute) as i64 * 60)),
-            None => (Mode::Auto, "none", None),
+            None => self.base.map_or((Mode::Auto, "none", None), |m| (m, "base", None)),
         }
+    }
+
+    /// When the daily window ends, if it is open now.
+    fn rest_of_window(&self, t: Clock) -> Option<i64> {
+        self.schedule.filter(|s| s.covers(t.minute)).map(|s| t.now + s.minutes_left(t.minute) as i64 * 60)
     }
 
     fn apply(&mut self, r: Request, app: i32, t: Clock) -> bool {
         match r {
             Request::Status => {}
-            Request::Set { mode: Mode::Auto, .. } => {
-                // Choosing automatic during the daily window skips the rest of that window only.
-                self.hold = self
-                    .schedule
-                    .filter(|s| s.covers(t.minute))
-                    .map(|s| Hold { mode: Mode::Auto, until: Some(t.now + s.minutes_left(t.minute) as i64 * 60), app: None });
+            Request::Set { mode, minutes: None, keep: true } if mode != Mode::Auto => {
+                self.base = Some(mode);
+                // Picked during the daily window, it also replaces the rest of that window.
+                self.hold = self.rest_of_window(t).map(|until| Hold { mode, until: Some(until), app: None });
             }
-            Request::Set { mode, minutes: Some(m) } => {
+            Request::Set { mode: Mode::Auto, .. } => {
+                self.base = None;
+                // Choosing automatic during the daily window skips the rest of that window only.
+                self.hold = self.rest_of_window(t).map(|until| Hold { mode: Mode::Auto, until: Some(until), app: None });
+            }
+            Request::Set { mode, minutes: Some(m), .. } => {
                 if m == 0 || m > 24 * 60 {
                     return false;
                 }
                 self.hold = Some(Hold { mode, until: Some(t.now + m as i64 * 60), app: None });
             }
-            Request::Set { mode, minutes: None } => self.hold = Some(Hold { mode, until: None, app: Some(app) }),
+            Request::Set { mode, minutes: None, .. } => self.hold = Some(Hold { mode, until: None, app: Some(app) }),
             Request::Schedule { schedule } => {
                 if !schedule.valid() {
                     return false;
@@ -503,25 +521,51 @@ mod tests {
     #[test]
     fn timer_runs_out() {
         let mut p = Plan::default();
-        assert!(p.apply(Request::Set { mode: Mode::Max, minutes: Some(30) }, 9, at(0, 12, 0)));
+        assert!(p.apply(Request::Set { mode: Mode::Max, minutes: Some(30), keep: false }, 9, at(0, 12, 0)));
         // It outlives the app that asked for it.
         assert_eq!(p.settle(at(1799, 12, 29), |_| false), (Mode::Max, "hand", Some(1800)));
         assert_eq!(p.settle(at(1800, 12, 30), |_| false).0, Mode::Auto);
-        assert!(!p.apply(Request::Set { mode: Mode::Max, minutes: Some(0) }, 9, at(0, 12, 0)));
+        assert!(!p.apply(Request::Set { mode: Mode::Max, minutes: Some(0), keep: false }, 9, at(0, 12, 0)));
     }
 
     #[test]
     fn open_ended_mode_ends_with_the_app() {
         let mut p = Plan::default();
-        p.apply(Request::Set { mode: Mode::Cool, minutes: None }, 9, at(0, 12, 0));
+        p.apply(Request::Set { mode: Mode::Cool, minutes: None, keep: false }, 9, at(0, 12, 0));
         assert_eq!(p.settle(at(99999, 12, 0), |a| a == 9).0, Mode::Cool);
         assert_eq!(p.settle(at(99999, 12, 0), |_| false).0, Mode::Auto);
     }
 
     #[test]
+    fn a_kept_mode_outlives_the_app_and_gives_way_to_the_daily_window() {
+        let keep = |mode| Request::Set { mode, minutes: None, keep: true };
+        let mut p = Plan { schedule: Some(NIGHT), ..Default::default() };
+        assert_eq!(keep(Mode::Speed(80)).needs(), 3);
+        p.apply(keep(Mode::Speed(80)), 9, at(0, 12, 0));
+        // The app is gone, and the service has started again from its file.
+        let mut p: Plan = serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+        assert_eq!(p.settle(at(9_000_000, 12, 0), |_| false), (Mode::Speed(80), "base", None));
+        assert_eq!(p.settle(at(9_000_000, 23, 0), |_| false).0, Mode::Max);
+        // Picked during the window, it replaces that window, and the next one runs as planned.
+        p.apply(keep(Mode::Speed(50)), 9, at(0, 23, 0));
+        assert_eq!(p.settle(at(3600, 0, 0), |_| false).0, Mode::Speed(50));
+        assert_eq!(p.settle(at(9 * 3600, 8, 0), |_| false), (Mode::Speed(50), "base", None));
+        assert_eq!(p.settle(at(23 * 3600, 22, 0), |_| false).0, Mode::Max);
+        // A timer runs first, then the kept mode returns. Automatic clears it.
+        p.apply(Request::Set { mode: Mode::Max, minutes: Some(30), keep: false }, 9, at(0, 12, 0));
+        assert_eq!(p.settle(at(60, 12, 1), |_| false).0, Mode::Max);
+        assert_eq!(p.settle(at(1800, 12, 30), |_| false).0, Mode::Speed(50));
+        p.apply(keep(Mode::Auto), 9, at(0, 12, 0));
+        assert_eq!(p.settle(at(60, 12, 1), |_| true).0, Mode::Auto);
+        // A plan saved by an older service has no kept mode.
+        let old: Plan = serde_json::from_str(r#"{"schedule":null,"hold":null,"holding":false}"#).unwrap();
+        assert_eq!(old.base, None);
+    }
+
+    #[test]
     fn automatic_skips_only_this_window() {
         let mut p = Plan { schedule: Some(NIGHT), ..Default::default() };
-        p.apply(Request::Set { mode: Mode::Auto, minutes: None }, 9, at(0, 23, 0));
+        p.apply(Request::Set { mode: Mode::Auto, minutes: None, keep: false }, 9, at(0, 23, 0));
         assert_eq!(p.settle(at(3600, 0, 0), |_| true).0, Mode::Auto);
         assert_eq!(p.settle(at(23 * 3600, 22, 0), |_| true).0, Mode::Max);
     }
@@ -542,7 +586,7 @@ mod tests {
 
     #[test]
     fn only_a_picked_speed_needs_the_newer_service() {
-        let set = |mode| Request::Set { mode, minutes: None }.needs();
+        let set = |mode| Request::Set { mode, minutes: None, keep: false }.needs();
         assert_eq!((set(Mode::Max), set(Mode::Speed(60))), (1, 2));
         assert_eq!(Request::Schedule { schedule: Schedule { mode: Mode::Speed(60), ..NIGHT } }.needs(), 2);
         // What a version 1 service answers.
@@ -595,10 +639,10 @@ mod tests {
             panic!("{:?} is not {want:?}", fans.0.lock().unwrap());
         };
         wait(&["release"]); // left over from a crash
-        let s = ask_at(&sock, &Request::Set { mode: Mode::Cool, minutes: None }).unwrap();
+        let s = ask_at(&sock, &Request::Set { mode: Mode::Cool, minutes: None, keep: false }).unwrap();
         assert_eq!((s.mode, s.by.as_str()), (Mode::Cool, "hand"));
         wait(&["release", "hold 0.75"]);
-        ask_at(&sock, &Request::Set { mode: Mode::Max, minutes: Some(5) }).unwrap();
+        ask_at(&sock, &Request::Set { mode: Mode::Max, minutes: Some(5), keep: false }).unwrap();
         wait(&["release", "hold 0.75", "hold 1"]);
         assert!(ask_at(&sock, &Request::Status).unwrap().until.is_some());
         // Nonsense gets no answer and changes nothing.
@@ -609,7 +653,7 @@ mod tests {
         assert_eq!(left, "");
         assert_eq!(ask_at(&sock, &Request::Status).unwrap().mode, Mode::Max);
         // A slow speed is kept while cool, and gives way to full speed when hot.
-        ask_at(&sock, &Request::Set { mode: Mode::Speed(40), minutes: None }).unwrap();
+        ask_at(&sock, &Request::Set { mode: Mode::Speed(40), minutes: None, keep: false }).unwrap();
         wait(&["release", "hold 0.75", "hold 1", "hold 0.4"]);
         assert!(!ask_at(&sock, &Request::Status).unwrap().hot);
         fans.1.store(true, Ordering::Relaxed);

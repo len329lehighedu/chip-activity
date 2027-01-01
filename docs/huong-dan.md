@@ -52,7 +52,7 @@ Có ba chế độ và một thanh kéo:
 
 App đọc tốc độ thấp nhất và cao nhất mà chính máy khai báo cho từng quạt và luôn ở trong khoảng đó. Thanh kéo có thể làm quạt chậm hơn mức macOS muốn. Khi các cảm biến CPU đạt trung bình 98°C, quạt tự chạy hết cỡ cho tới khi xuống dưới 92°C.
 
-Chế độ hoặc tốc độ chọn tay sẽ hết khi bạn thoát app. Bấm **Hẹn giờ** để chạy một lần trong một khoảng thời gian, hoặc lặp lại mỗi ngày. Thoát app rồi hẹn giờ vẫn chạy.
+Chế độ hoặc tốc độ bạn chọn áp dụng cho cả máy. Nó giữ nguyên khi tắt app và cả khi khởi động lại máy, tới khi bạn chọn **Tự động**. Bấm **Hẹn giờ** để chạy một lần trong một khoảng thời gian, hoặc lặp lại mỗi ngày. Thoát app rồi hẹn giờ vẫn chạy.
 
 Lần đầu đổi chế độ, macOS hỏi mật khẩu quản trị để cài một trợ lý chỉnh quạt nhỏ. Sau đó không hỏi lại mỗi lần đổi. Bản cập nhật nào có sửa trợ lý này thì hỏi thêm một lần. Muốn gỡ thì vào **Hẹn giờ** > **Gỡ trợ lý chỉnh quạt**.
 

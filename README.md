@@ -64,7 +64,7 @@ On Macs with fans, the label under the fans shows their speed and the hottest CP
 - **Max**: full speed.
 - **Slider**: any speed between the lowest and the highest the Mac allows. It is hidden if the fans have only one speed.
 
-A mode or speed you pick lasts until you quit the app. The timer can run a mode once for a set time, or every day between two times, and both keep working after you quit.
+A mode or speed you pick applies to the whole computer. It stays when you quit the app and after a restart, until you choose **Auto**. The timer can run a mode once for a set time, or every day between two times, and both keep working after you quit.
 
 Chip Activity reads the lowest and highest speed that the Mac reports for each fan and stays between them. The slider can make the fans slower than macOS would. When the CPU sensors average 98°C, the fans go to full speed until the average drops below 92°C.
 

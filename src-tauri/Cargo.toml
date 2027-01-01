@@ -1,6 +1,6 @@
 [package]
 name = "chip-activity"
-version = "0.3.0"
+version = "0.3.1"
 description = "A living activity monitor: your computer as a city inside its own chip"
 edition = "2021"
 license = "MIT"
